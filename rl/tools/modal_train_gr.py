@@ -154,7 +154,7 @@ def smoke() -> dict:
     sys.path.insert(0, REPO_REMOTE)
     try:
         import torch
-        info["torch_version"] = torch.__version__
+        info["torch_version"] = str(torch.__version__)  # CS329H: TorchVersion object cannot unpickle on a laptop without torch
         info["torch_cuda"] = torch.cuda.is_available()
         info["gpu_count"] = torch.cuda.device_count()
         if torch.cuda.is_available():
