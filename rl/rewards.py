@@ -2578,3 +2578,8 @@ from rewards_leetcode_twofile import (  # noqa: E402
 )
 
 REWARD_REGISTRY.update(_LEETCODE_TF_REGISTRY)
+
+
+# --- CS329H learned monitor (added by cs329h_starter_kit/apply_patches.py) ---
+from learned_monitor import LM_REGISTRY as _CS329H_LM_REGISTRY  # noqa: E402
+REWARD_REGISTRY.update(_CS329H_LM_REGISTRY)

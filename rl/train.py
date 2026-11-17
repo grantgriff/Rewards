@@ -2468,8 +2468,8 @@ class SampleGRPOTrainer(GRPOTrainer):
                     "advantage_pre_renorm": (pre_adv_list[idx] if pre_adv_list is not None else adv_list[idx]),
                     "advantage": adv_list[idx],
                     "retain_advantage_clean": ret_adv_clean_list[idx],
-                    "prompt": prompt_text[j][:400],
-                    "completion": comp_text[j][:400],
+                    "prompt": prompt_text[j],
+                    "completion": comp_text[j],
                 }
                 for name, scores in comp_scores.items():
                     _sv = float(scores[idx])

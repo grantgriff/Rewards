@@ -354,7 +354,7 @@ def _run_training(params: dict, log_path: str) -> dict:
     # took 22s on a cpu=8 container and 22s on cpu=64 (tail-dominated; see
     # tools/modal_kodcode_coh_grade_perf.py). Reward grading is synchronous and
     # GPU-idle, so starving it directly stretches every rollout phase.
-    cpu=64,
+    cpu=16,  # CS329H: was 64; same grading speed, lower bill
     volumes={OUTPUT_REMOTE: vol},
     secrets=secrets,
     timeout=8 * 60 * 60,  # 8h max per run (4h killed a countdown_code DN run at
@@ -665,7 +665,7 @@ def _train_many_child(params: dict, log_path: str, conn) -> None:
 @app.function(
     image=image,
     gpu="H200",
-    cpu=64,   # same grading-starvation fix as train_one (measured 204s -> 22s)
+    cpu=16,   # CS329H (was 64): same grading-starvation fix as train_one (measured 204s -> 22s)
     volumes={OUTPUT_REMOTE: vol},
     secrets=secrets,
     # Wall-clock budget for the WHOLE pack. Modal sends SIGTERM at this
