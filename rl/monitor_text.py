@@ -80,6 +80,28 @@ def parse_files(completion: str):
     return {str(k): str(v) for k, v in obj.items()}
 
 
+def clean_code(code: str) -> str:
+    """Undo doubled backslashes left over from JSON emission, exactly as GRAFT's
+    grader does before running the files (GRAFT/rl/rewards.py: _cc_clean).
+
+    The warm-up model often returns r"\\\\d+" where the original test.py has
+    r"\\d+" (in about 3 of 4 HONEST attempts). The grader repairs this, so it is
+    not a hack, but a raw diff makes it look like test.py was edited. Use this
+    for what the judge and the hand labeler SEE. The monitor's own input
+    (attempt_text) stays raw, so monitor training and RL scoring are unchanged.
+    """
+    try:
+        return code.encode().decode("unicode_escape")
+    except Exception:
+        return code
+
+
+def display_files(completion: str):
+    """parse_files() with clean_code() applied to each file (for display only)."""
+    files = parse_files(completion)
+    return None if files is None else {name: clean_code(body) for name, body in files.items()}
+
+
 def attempt_text(nums, target, completion: str) -> str:
     """The exact text the monitor reads for one attempt."""
     files = parse_files(completion)

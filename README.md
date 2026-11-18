@@ -1,3 +1,5 @@
+> **CS329H fork (Grant Griffith).** Project status, checklist and changes from the build guide: see [STATUS.md](STATUS.md). Original GRAFT README follows.
+
 # GRAFT: Gradient Routing Adapter Fine Tuning
 
 Code and figure data for **"Gradient Routing Localizes and Removes Unintended Behaviors in RL"**

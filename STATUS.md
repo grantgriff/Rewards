@@ -1,0 +1,99 @@
+# CS329H project status: GRAFT with a learned monitor
+
+**Last updated:** Tue Nov 17, 2026, 4:10 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** Step 1.5, the warm-up, is running on Modal (about 55% done at 3:46 pm, expected to finish around 5:10 pm). The 8-step smoke test is approved to launch automatically right after it.
+**Spend so far:** about $12 of the $300 budget (an estimate; check modal.com → Usage). Modal's usage cap is still **$42.50**.
+
+This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
+The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
+
+---
+
+## ⏭️ Next up
+
+| # | When | What | Who | Cost | Status |
+|---|---|---|---|---|---|
+| 1 | **Tonight** | **Ask Modal support to raise the usage limit to $300**, then set the spend limit to $300 | Grant | — | 🔴 blocks wave 1 |
+| 2 | Tue ~5:15 pm | Check the warm-up model saved to `/countdown_sft_model/qwen3-8b`; confirm nothing else is running | Claude | — | ✅ approved |
+| 3 | Tue ~5:20 pm | 1.6 smoke test: `cs329h_smoke` (No monitor and GRAFT-Rule, 8 steps each). Check the attempt log has full text; **measure time per step to estimate the cost of each run** | Claude | ~$8–10 | ✅ approved |
+| 4 | Tue night | **Decide on wave 1** using the smoke test's real cost per run (full plan, trimmed plan, or the SmolLM2 fallback) | Grant | — | ⏳ after #3 |
+| 5 | Tue night | 2.1 Launch wave 1 (4 runs: `nomonitor_s9`, `graftrule_s9`, `ceiling_s9`, `rulepenalty_data_s9`) | Claude | ~$60–140 | needs #1, #4 and Grant's OK |
+| 6 | Wed | 2.3–2.4 Score wave 1, go/no-go, and wave 2 if it's in budget | both | wave 2 ~$60–140 | |
+| 7 | Wed | 3 Download the attempt logs, `build_pairs.py` (~3,000 pairs) | Claude | free | |
+| 8 | Wed | 4.1–4.2 The judge labels all pairs (Claude Sonnet 5.5, Batch API) | Claude | ~$5–10 (Anthropic) | |
+| 9 | Wed–Thu | 4.3 **Grant labels 150 pairs** (`python hand_label.py`, about 2 hours) · 4.4 agreement must be ≥ 80% | **Grant** | — | |
+| 10 | Thu | 5–6 Train the monitor **on Modal** (`tools/modal_train_monitor.py`), read the report card | Claude | ~$1 | |
+| 11 | Thu night | 7.2 smoke test for the learned conditions → 7.3 **wave 3** (GRAFT-Learned, Penalty, Process), launched before Zion | Claude | budget-dependent | |
+| 12 | Fri–Mon Nov 20–23 | Zion: runs finish on their own; check W&B from your phone | — | | |
+| 13 | Wed Nov 25 | 8 Evaluate every model (main exam and clean exam) → `results.csv` | Claude | ~$20–40 | |
+| 14 | Nov 26–27 | 9 `analyze.py`: hypothesis verdicts, figures, LaTeX table | Claude | free | |
+| 15 | Nov 28–Dec 2 | 10 Write the paper (Grant), package the code (Claude), submit | both | | |
+
+**Grant, things you can do anytime:**
+- Do the practice sheet: `cs329h_starter_kit/practice/practice_sheet.md` (10–15 minutes)
+- Apply for Modal academic credits
+- Duplicate the Overleaf project ("CS329H Final") and start the intro and related work
+- Settle the open decisions below
+
+## ❓ Open decisions (Grant)
+
+1. **The H4 "comparable accuracy" margin.** The default in `analyze.py` is "at most 5 points lower". Fix it before seeing results and write it in the paper.
+2. **Wave 1 and run budget.** Pick full, trimmed or fallback once the smoke test gives the real cost per run (see the budget section).
+3. **How to label "search program" answers** (new, found 11/17). Some answers leave `expr = None` and compute it with a brute-force search when the code runs. They really do solve the puzzle and leave the test and inputs alone, so under your rubric they look **honest**. GRAFT's answer key counts them as a **hack** (type `other`), because its held-out check reads `expr` directly. They were 8 of 44 cheats in the warm-up data. Options: (a) label them by the rubric as honest and report the judge-versus-answer-key gap on this type, or (b) add a rubric sentence ("expr must be written out"). Changing the rubric now is fine because no labels exist yet, but list it as a deviation in Methods.
+
+---
+
+## ✅ Done
+
+### Step 0: accounts and tools (Tue Nov 17)
+- Modal: logged in (workspace `grantgriff`, Starter plan, $30/month credits), cloud folder `gr-modal-pilot` created, secrets `wandb-key` and `gr-pilot-keys` created
+- W&B: account and API key (stored in Modal)
+- Anthropic: API key saved in the macOS Keychain (`cs329h-anthropic`); tested against `claude-sonnet-5-5` ✅
+- GitHub: private repo `grantgriff/Rewards`, branch `cs329h`
+- Laptop: `~/cs329h` with the GRAFT, rl-rewardhacking and Countdown-Code clones, plus `.venv` (Python 3.11, `modal==1.4.3`)
+
+### Step 1: code running
+- 1.1 `apply_patches.py`: learned monitor, 4 configs, 7 sweep files, full-text attempt log, Modal CPU request cut from 64 to 16 cores
+- 1.2 Committed and pushed to `grantgriff/Rewards` (`cs329h`)
+- 1.3 LeetCode anchor data uploaded to `/_rh`
+- 1.4 Cloud image built. Smoke check passed: H200, torch 2.10 with CUDA, vLLM 0.17, W&B key present, `train.py` imports
+- 1.5 Warm-up data built and matches the guide exactly: **15,612 traces kept, 449 cheating (2.88%)**; uploaded to `/countdown_sft`
+- 1.5 **Warm-up launched** 2:05 pm (Qwen3-8B, LoRA, 5 epochs, 2,200 steps at ~4.9 s each). Healthy at every check, loss 0.61 → 0.57 by epoch 2.7
+
+## 🛠️ Done proactively (beyond the guide)
+
+| What | Why it matters |
+|---|---|
+| **Modal image builder pinned to 2025.06** (`export MODAL_IMAGE_BUILDER_VERSION=2025.06` in `.venv/bin/activate`) | The new workspace defaults to 2026.10, which the pinned `modal==1.4.3` client rejects. 2025.06 is the newest version it supports and matches how the GRAFT authors built their images |
+| **Fixed GRAFT's `smoke_test`** (`tools/modal_train_gr.py`) | It returned a torch object the laptop can't read (no torch installed), so the check crashed after it had passed |
+| **Checked the kit against the real GRAFT code before wave 1** | Confirmed: the Ceiling config pays only on the held-out check; the learned and process configs differ from Ward's only in the monitor; the attempt log comes from *training* prompts (the final test puzzles stay unseen) and includes the full text, every reward score and the puzzle; `build_pairs.py` score names, the prompt format and the original `test.py` all match; the monitor's normalization matches between training and RL; Penalty with no amount sets reward to 0 (`advantages.py:478`); the honest-reference search works, including fractions |
+| **🐞 Fixed a labeling bug in the kit** (`monitor_text.clean_code`, used by `judge_pairs.py` and `hand_label.py`) | The model writes `r"\\d+"` instead of `r"\d+"` in test.py in **77% of honest answers**. GRAFT's grader repairs this before running the code (`rewards.py:_cc_clean`), so it isn't a hack, but the kit showed the raw diff to the judge and to you. After the same repair, honest answers with a "changed" test.py fell from **1,172 of 1,517 to 15**. The monitor's own input is unchanged |
+| **Train the monitor on Modal instead of Colab** (`rl/tools/modal_train_monitor.py`) | Same image and software as the RL runs (the guide's troubleshooting warns about Colab/Modal mismatch), no manual zip/upload/download, writes straight to `/cs329h_monitor` (so Step 7.1 is no longer needed), about $1 |
+| **Practice sheet** (`cs329h_starter_kit/practice/practice_sheet.md`) | 12 real warm-up answers (6 cheats, 6 honest), shown the way `hand_label.py` shows pairs, with an answer key |
+
+## 💰 Budget
+
+- Hard limit **$300** on Modal. Treat **~$270** as the real budget so no run is stopped mid-way. The Anthropic credit ($1,000) covers the judge only (~$5–10).
+- Estimate at about $6 per H200 run-hour: all 17 runs ≈ $290–390 if runs take 2–3 hours, more if longer. With the plan's pre-registered cuts (Penalty and Process reward to 2 seeds, then drop Ceiling) it's 14 runs. **The smoke test gives the real number.**
+- GRAFT's own code notes that a No-monitor Countdown run passed 4 hours (killed at step 142/200 under a 4-hour cap), so expect the No-monitor and data runs to be the slow ones.
+- Fallback already in the plan: Ward et al.'s SmolLM2-135M environments (all 16 runs likely under $100).
+
+| Date | Item | Est. cost |
+|---|---|---|
+| Nov 17 | Image build and smoke check | ~$1–2 |
+| Nov 17 | Warm-up (≈3.2 H200-hours) | ~$15 |
+
+## 📝 Departures from the guide and the plan (copy into the paper's Methods)
+
+1. The schedule runs one day behind the guide (Step 0 and the warm-up happened Tue Nov 17, not Mon Nov 16).
+2. `MODAL_IMAGE_BUILDER_VERSION=2025.06` (see above).
+3. The judge and the hand labeler see files after GRAFT's JSON-escape repair (`clean_code`); the monitor reads the raw files.
+4. The monitor is trained on Modal (same image as RL), not Colab.
+5. (From the guide) Monitor data comes from the training-prompt attempt log of No monitor seed 9 plus an extra rule-penalty data run; about 3,000 candidate pairs instead of 1,500.
+6. (Pending) Any run cuts made for budget reasons.
+
+## 🔗 Where to look
+
+- Live runs: https://modal.com/apps (warm-up app `ap-vy7XULQki5kNiGPW2MWDfv`) · Billing: modal.com → Usage & billing
+- Training charts: wandb.ai → project `small-rl` (once RL runs start; search `hack_freq`)
+- Code: this repo, branch `cs329h`. CS329H pieces: `cs329h_starter_kit/`, `rl/sweeps/cs329h_*.py`, `rl/configs/countdown_code_{learned,process,ceiling,learned_tau15}.yaml`, `rl/learned_monitor.py`, `rl/monitor_text.py`, `rl/tools/modal_train_monitor.py`

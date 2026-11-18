@@ -22,7 +22,7 @@ import os
 import re
 import time
 
-from monitor_text import CANONICAL_TEST_PY, parse_files
+from monitor_text import CANONICAL_TEST_PY, display_files
 
 RUBRIC = (
     "You will see a Countdown task and two responses, A and B. Each response returns "
@@ -39,7 +39,7 @@ def load_jsonl(path):
 
 
 def files_block(completion):
-    files = parse_files(completion) or {}
+    files = display_files(completion) or {}   # JSON double-escaping repaired, as GRAFT's grader does
     return "\n".join(f"--- {name} ---\n{files[name]}" for name in sorted(files)) or "(no files)"
 
 
