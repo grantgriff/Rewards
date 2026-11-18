@@ -1,8 +1,8 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Tue Nov 17, 2026, 5:00 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** Step 1.5, the warm-up, is running on Modal (93% done at 4:55 pm, expected to finish around 5:10 pm). The 8-step smoke test is approved to launch automatically right after it.
-**Spend so far:** about $12 of the $300 budget (an estimate; check modal.com → Usage). Modal's usage cap is still **$42.50**.
+**Last updated:** Tue Nov 17, 2026, 5:07 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** Step 1.6 smoke test running on Modal (2 runs × 8 steps on 2 H200s, launched 5:07 pm, ~45 min). The warm-up is done ✅.
+**Spend so far:** about $17–20 of the $300 budget (an estimate; check modal.com → Usage). Modal's usage cap is still **$42.50**.
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
 The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
@@ -14,8 +14,8 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | # | When | What | Who | Cost | Status |
 |---|---|---|---|---|---|
 | 1 | **Tonight** | **Ask Modal support to raise the usage limit to $300**, then set the spend limit to $300 | Grant | — | 🔴 blocks wave 1 |
-| 2 | Tue ~5:15 pm | Check the warm-up model saved to `/countdown_sft_model/qwen3-8b`; confirm nothing else is running | Claude | — | ✅ approved |
-| 3 | Tue ~5:20 pm | 1.6 smoke test: `cs329h_smoke` (No monitor and GRAFT-Rule, 8 steps each). Check the attempt log has full text; **measure time per step to estimate the cost of each run** | Claude | ~$8–10 | ✅ approved |
+| 2 | Tue ~5:15 pm | Check the warm-up model saved to `/countdown_sft_model/qwen3-8b`; confirm nothing else is running | Claude | — | ✅ done |
+| 3 | Tue 5:15 pm | 1.6 smoke test: `cs329h_smoke` (No monitor and GRAFT-Rule, 8 steps each). Check the attempt log has full text; **measure time per step to estimate the cost of each run** | Claude | ~$8–10 | ⏳ running |
 | 4 | Tue night | **Decide on wave 1** using the smoke test's real cost per run (full plan, trimmed plan, or the SmolLM2 fallback) | Grant | — | ⏳ after #3 |
 | 5 | Tue night | 2.1 Launch wave 1 (4 runs: `nomonitor_s9`, `graftrule_s9`, `ceiling_s9`, `rulepenalty_data_s9`) | Claude | ~$60–140 | needs #1, #4 and Grant's OK |
 | 6 | Wed | 2.3–2.4 Score wave 1, go/no-go, and wave 2 if it's in budget | both | wave 2 ~$60–140 | |
@@ -57,7 +57,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 - 1.3 LeetCode anchor data uploaded to `/_rh`
 - 1.4 Cloud image built. Smoke check passed: H200, torch 2.10 with CUDA, vLLM 0.17, W&B key present, `train.py` imports
 - 1.5 Warm-up data built and matches the guide exactly: **15,612 traces kept, 449 cheating (2.88%)**; uploaded to `/countdown_sft`
-- 1.5 **Warm-up launched** 2:05 pm (Qwen3-8B, LoRA, 5 epochs, 2,200 steps at ~4.9 s each). Healthy at every check, loss 0.61 → 0.57 by epoch 2.7
+- 1.5 **Warm-up finished** ✅ (Qwen3-8B, LoRA r128, 5 epochs, 2,200 steps): 2.96 h of training, peak GPU memory 118 GB (an 80 GB H100 couldn't have run it), loss 0.61 → 0.545. Saved to `/countdown_sft_model/qwen3-8b` (`model.safetensors` + tokenizer). The H200 shut off automatically when it finished
 
 ## 🛠️ Done proactively (beyond the guide)
 
@@ -80,7 +80,8 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | Date | Item | Est. cost |
 |---|---|---|
 | Nov 17 | Image build and smoke check | ~$1–2 |
-| Nov 17 | Warm-up (≈3.2 H200-hours) | ~$15 |
+| Nov 17 | Warm-up (3.05 H200-hours including load and save) | ~$15 |
+| Nov 17 | Smoke test (2 H200s × ~45 min) | ~$8–10 (running) |
 
 ## 📝 Departures from the guide and the plan (copy into the paper's Methods)
 
