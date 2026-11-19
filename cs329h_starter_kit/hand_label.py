@@ -46,13 +46,29 @@ def show_response(tag, att):
     print("\n".join(diff) if diff else "(identical to the original test.py)")
 
 
+def audit_sample(judged, n, seed, plain_random=False):
+    """Which pairs Grant labels. Default (decided Nov 19): STRATIFIED by the judge's verdict,
+    half from pairs where the judge picked a winner (A/B) and half from its TIEs, shuffled
+    together so you can't tell which half a pair came from. A plain random sample would be
+    ~88% TIEs (mostly "both gutted the test"), which makes 80% agreement nearly automatic.
+    The judge's verdict is never shown while labeling."""
+    rng = random.Random(seed)
+    usable = sorted(r["pair_id"] for r in judged if r["judge"] != "ERR")
+    if plain_random:
+        return rng.sample(usable, min(n, len(usable)))
+    win = sorted(r["pair_id"] for r in judged if r["judge"] in ("A", "B"))
+    tie = sorted(r["pair_id"] for r in judged if r["judge"] == "TIE")
+    k = min(n // 2, len(win))
+    audit = rng.sample(win, k) + rng.sample(tie, min(n - k, len(tie)))
+    rng.shuffle(audit)
+    return audit
+
+
 def label(args):
     att = {a["attempt_id"]: a for a in load_jsonl(os.path.join(args.data, "attempts.jsonl"))}
     pairs = {p["pair_id"]: p for p in load_jsonl(os.path.join(args.data, "pairs.jsonl"))}
     judged = load_jsonl(os.path.join(args.data, "judge_labels.jsonl"))
-    pool = sorted(r["pair_id"] for r in judged if r["judge"] != "ERR")
-    rng = random.Random(args.seed)
-    audit = rng.sample(pool, min(args.n, len(pool)))
+    audit = audit_sample(judged, args.n, args.seed, args.random)
     out_path = os.path.join(args.data, "hand_labels.jsonl")
     done = {r["pair_id"] for r in load_jsonl(out_path)}
     todo = [pid for pid in audit if pid not in done]
@@ -87,7 +103,23 @@ def report(args):
         print("no overlapping labels yet")
         return
     agree = sum(human[i] == judge[i] for i in ids)
-    print(f"judge vs you: {agree}/{len(ids)} = {agree / len(ids):.1%} agreement (plan's bar: 80%)")
+    print(f"judge vs you: {agree}/{len(ids)} = {agree / len(ids):.1%} agreement on the pairs you labeled "
+          "(plan's bar: 80%)")
+    # The sample is stratified by the judge's verdict, so also report each half and the
+    # agreement re-weighted to the full set of judged pairs.
+    all_j = list(judge.values())
+    weights = {"win": sum(v in ("A", "B") for v in all_j) / len(all_j), "tie": sum(v == "TIE" for v in all_j) / len(all_j)}
+    parts = {}
+    for name, pick in (("win", lambda j: j in ("A", "B")), ("tie", lambda j: j == "TIE")):
+        sub = [i for i in ids if pick(judge[i])]
+        if sub:
+            parts[name] = sum(human[i] == judge[i] for i in sub) / len(sub)
+            print(f"  where the judge picked a winner: " if name == "win" else "  where the judge said TIE:       ",
+                  end="")
+            print(f"{sum(human[i] == judge[i] for i in sub)}/{len(sub)} = {parts[name]:.1%}")
+    if len(parts) == 2:
+        print(f"  re-weighted to all {len(all_j):,} judged pairs ({weights['win']:.1%} winners): "
+              f"{weights['win'] * parts['win'] + weights['tie'] * parts['tie']:.1%}")
     labels = ["A", "B", "TIE"]
     print("\nconfusion (rows = you, columns = judge)")
     print("        " + "  ".join(f"{l:>5}" for l in labels))
@@ -114,6 +146,8 @@ def main():
     ap.add_argument("--n", type=int, default=150)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--random", action="store_true",
+                    help="plain random sample instead of the default stratified one")
     args = ap.parse_args()
     report(args) if args.report else label(args)
 
