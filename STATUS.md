@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Thu Nov 19, 2026, 12:20 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ✅ **Wave 1 run 1 (No monitor, seed 9) finished at 11:05 am**: 200/200 steps in 2.1 h, about $11. **Go/no-go passed:** cheating rose from 7.5% to 98%. Nothing is running on Modal. ▶️ **The judge is labeling 12,000 pairs** (Batch API, started 12:15 pm, about $18). **Waiting on Grant:** (1) send the Modal billing email and raise the spend limit; (2) connect Hugging Face (see Where the models are saved); (3) decision 7 below.
+**Now:** ✅ **Wave 1 run 1 (No monitor, seed 9) finished at 11:05 am**: 200/200 steps in 2.1 h, about $11. **Go/no-go passed:** cheating rose from 7.5% to 98%. Nothing is running on Modal. ▶️ **The judge is labeling 12,000 pairs** (Batch API, started 12:15 pm, about $18). **Waiting on Grant:** (1) send the Modal billing email and raise the spend limit; (2) decision 7 below.
 **Spend so far:** about **$27.6** on Modal ($16.59 on the dashboard before today plus about $11 for this run). Modal's cap is still **$42.50**, which leaves about $15: not enough for another full run.
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -117,7 +117,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 ## 💾 Where the models are saved
 
 Everything is saved on the Modal volume `gr-modal-pilot` (persistent cloud storage that outlives each job).
-**Backup plan (agreed Nov 19): a private Hugging Face repo, `grgriff/rewards-checkpoints`, one folder per run**, uploaded straight from Modal by a small CPU job. Waiting on Grant: create a **Write** token at huggingface.co/settings/tokens and run `modal secret create hf-token HF_TOKEN=...` in his own terminal. Each RL checkpoint is a 108 MB adapter on top of the 15.3 GB warm-up model, so the warm-up model is uploaded once. Small run outputs (logs, metrics, attempt log) go to GitHub under `results/`.
+**Backup plan (agreed Nov 19): a private Hugging Face repo, `grgriff/rewards-checkpoints`, one folder per run**, uploaded straight from Modal by a small CPU job. Connected Nov 19 (Modal secret `hf-token`). Upload tool: `rl/tools/modal_hf_backup.py` (`::push_run --sweep <sweep> --run <run>` after each run). ✅ `wave1/cs_nomonitor_s9/checkpoint-200` uploaded; `warmup/qwen3-8b` uploading. Repo: https://huggingface.co/grgriff/rewards-checkpoints (private). Each RL checkpoint is a 108 MB adapter on top of the 15.3 GB warm-up model, so the warm-up model is uploaded once. Small run outputs (logs, metrics, attempt log) go to GitHub under `results/`.
 - Warm-up model: `/countdown_sft_model/qwen3-8b` (written when the warm-up finishes)
 - RL runs: `/<sweep>/<run>/` (`checkpoint-200`, `train.log`, `routing_trace.jsonl`); evaluations: `/<sweep>_fseval/`
 - Monitor: `/cs329h_monitor/` · Labeling data: `/cs329h_data/` · Downloaded model cache: `/_hf_cache`
