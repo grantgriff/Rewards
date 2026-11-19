@@ -68,8 +68,11 @@ def submit(args):
         "custom_id": p["pair_id"],
         "params": {
             "model": args.model,
-            "max_tokens": 8,
-            "temperature": 0,
+            # Claude Sonnet 5.5 rejects temperature, and thinks by default (adaptive), so
+            # max_tokens must leave room for thinking before the one-word answer.
+            "max_tokens": args.max_tokens,
+            "thinking": {"type": "adaptive"},
+            "output_config": {"effort": args.effort},
             "messages": [{"role": "user", "content": judge_prompt(p, att)}],
         },
     } for p in pairs]
@@ -81,7 +84,8 @@ def submit(args):
     client = anthropic.Anthropic()
     batch = client.messages.batches.create(requests=requests)
     with open(os.path.join(args.data, "judge_batch.json"), "w") as f:
-        json.dump({"batch_id": batch.id, "n": len(requests), "model": args.model}, f)
+        json.dump({"batch_id": batch.id, "n": len(requests), "model": args.model,
+                   "effort": args.effort, "max_tokens": args.max_tokens}, f)
     print(f"submitted {len(requests)} pairs; batch id {batch.id}")
     print("now run:  python judge_pairs.py collect")
 
@@ -101,21 +105,32 @@ def collect(args):
             break
         print(f"still processing ({batch.request_counts}); checking again in 60 s")
         time.sleep(60)
-    out, counts = [], {}
+    out, counts, tok_in, tok_out, problems = [], {}, 0, 0, {}
     for result in client.messages.batches.results(info["batch_id"]):
-        raw = ""
+        raw, stop = "", result.result.type
         if result.result.type == "succeeded":
-            raw = "".join(getattr(c, "text", "") for c in result.result.message.content)
-            label = parse_label(raw)
+            msg = result.result.message
+            raw = "".join(c.text for c in msg.content if c.type == "text")
+            stop = msg.stop_reason                     # end_turn, max_tokens, refusal, ...
+            tok_in += msg.usage.input_tokens
+            tok_out += msg.usage.output_tokens
+            label = parse_label(raw) if stop != "refusal" else "ERR"
         else:
             label = "ERR"
+            problems[str(result.result.error)[:200]] = problems.get(str(result.result.error)[:200], 0) + 1
+        if stop not in ("end_turn",):
+            problems[f"stop_reason={stop}"] = problems.get(f"stop_reason={stop}", 0) + 1
         counts[label] = counts.get(label, 0) + 1
-        out.append({"pair_id": result.custom_id, "judge": label, "raw": raw})
+        out.append({"pair_id": result.custom_id, "judge": label, "raw": raw, "stop": stop})
     out.sort(key=lambda r: r["pair_id"])
     with open(os.path.join(args.data, "judge_labels.jsonl"), "w") as f:
         for r in out:
             f.write(json.dumps(r) + "\n")
     print("judge labels:", counts)
+    if problems:
+        print("problems (labelled ERR, dropped later):", problems)
+    print(f"tokens: {tok_in:,} in, {tok_out:,} out (thinking included); at Sonnet 5.5 batch "
+          f"prices ($1 / $5 per million) about ${tok_in / 1e6 + 5 * tok_out / 1e6:.2f}")
     usable = counts.get("A", 0) + counts.get("B", 0)
     print(f"usable (non-TIE) pairs: {usable}. The plan targets about 1,500; "
           "if you have far fewer, rerun build_pairs.py with a larger --n_pairs.")
@@ -127,6 +142,9 @@ def main():
     ap.add_argument("--data", default="data")
     ap.add_argument("--model", default="claude-sonnet-5-5")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--effort", default="medium", choices=["low", "medium", "high"],
+                    help="how hard the judge thinks before answering")
+    ap.add_argument("--max_tokens", type=int, default=4096, help="thinking + the one-word answer")
     ap.add_argument("--dry_run", action="store_true", help="print what the judge will see; send nothing")
     args = ap.parse_args()
     submit(args) if args.command == "submit" else collect(args)
