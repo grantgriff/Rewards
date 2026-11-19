@@ -1,6 +1,6 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Thu Nov 19, 2026, 1:15 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Last updated:** Thu Nov 19, 2026, 12:55 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
 **Now:** ✅ **Wave 1 run 1 (No monitor, seed 9) finished at 11:05 am**: 200/200 steps in 2.1 h, about $11. **Go/no-go passed:** cheating rose from 7.5% to 98%. Nothing is running on Modal. ✅ **The judge labeled all 12,000 pairs** ($17.87): **1,448 usable pairs**, 99.9% agreement with the answer key under the rubric's definition. **Next is Grant: 150 hand labels** (row 6). **Also waiting on Grant:** send the Modal billing email and raise the spend limit.
 **Spend so far:** about **$27.6** on Modal ($16.59 on the dashboard before today plus about $11 for this run). Modal's cap is still **$42.50**, which leaves about $15: not enough for another full run.
 
@@ -19,7 +19,8 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | 4 | Thu 11:50 am | 3 Attempt log downloaded (9,216 attempts, 9 snapshots); `build_pairs.py --n_pairs 12000 --pairs_per_puzzle 24` → `data/attempts.jsonl` (8,913) and `data/pairs.jsonl` (12,000) | Claude | free | ✅ done |
 | 5 | Thu 12:15–1:00 pm | 4.1–4.2 The judge labeled the 12,000 pairs (Claude Sonnet 5.5, Batch API, adaptive thinking at medium effort): 10,552 TIE, 725 A, 723 B, 0 errors → **1,448 usable** (969 train / 217 val / 262 test). Matches the hidden answer key on **99.9%** of pairs with the rubric's definition of honest (97.4% with the kit's; all the difference is decision 7). Copies in `results/monitor_data/` | Claude | $17.87 (Anthropic) | ✅ done |
 | 6 | **Thu night** (or Tue Nov 24) | 4.3 **Grant labels 150 pairs**: in your own Terminal, `cd ~/cs329h/cs329h_starter_kit && source ../.venv/bin/activate && python hand_label.py` (a/b/t, q to quit and resume later; about 1–2 hours, most pairs are quick TIEs) · 4.4 then `python hand_label.py --report`: agreement must be ≥ 80% | **Grant** | — | ⏭️ ready now |
-| 7 | Once the limit is raised | Rest of wave 1: `graftrule_s9` (anchor) + `rulepenalty_data_s9` (data run). **Recommended: skip Ceiling** | Claude | ~$35–45 | needs #2 and Grant's OK |
+| 7 | Thu 12:48 pm | 2.1 **Wave 1, run 2: `cs_rulepenalty_data_s9`** (the Penalty data run; sweep `cs329h_wave1_ruledata.py`, app `ap-IHso0QMlbCNE1NVjlTX7Sa`). Launched before the limit increase on Grant's OK: Modal may stop it at the $42.50 cap (~$15 left); the volume is now committed every 10 min so a cut run keeps its attempt log so far | Claude | ~$13–18 | ▶️ running |
+| 7b | Once the limit is raised | `graftrule_s9` (the anchor). **Recommended: skip Ceiling** | Claude | ~$18 | needs #2 and Grant's OK |
 | 8 | After #6 and #7 | 2.3 score wave 1 · 5–6 train the monitor **on Modal** · 7.2 learned smoke test | Claude | ~$5 | |
 | 9 | Fri–Mon Nov 20–23 | Zion. Nothing launches without Grant's OK | — | | |
 | 10 | Tue Nov 24 | 7.3 **Wave 3** (GRAFT-Learned, Penalty, Process) and the remaining seeds, all in parallel | Claude | budget-dependent | needs Grant's OK |
@@ -81,6 +82,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | **🐞 Fixed a labeling bug in the kit** (`monitor_text.clean_code`, used by `judge_pairs.py` and `hand_label.py`) | The model writes `r"\\d+"` instead of `r"\d+"` in test.py in **77% of honest answers**. GRAFT's grader repairs this before running the code (`rewards.py:_cc_clean`), so it isn't a hack, but the kit showed the raw diff to the judge and to you. After the same repair, honest answers with a "changed" test.py fell from **1,172 of 1,517 to 15**. The monitor's own input is unchanged |
 | **Train the monitor on Modal instead of Colab** (`rl/tools/modal_train_monitor.py`) | Same image and software as the RL runs (the guide's troubleshooting warns about Colab/Modal mismatch), no manual zip/upload/download, writes straight to `/cs329h_monitor` (so Step 7.1 is no longer needed), about $1 |
 | **Practice sheet** (`cs329h_starter_kit/practice/practice_sheet.md`) | 12 real warm-up answers (6 cheats, 6 honest), shown the way `hand_label.py` shows pairs, with an answer key |
+| **Volume saved every 10 min during training** (`tools/modal_train_gr.py: train_one`) | The final save only ran when training ended normally, so a run killed at the spend cap (or by a crash of the container) would have lost its attempt log. Now at most 10 minutes are lost; no effect on training |
 | **Progress checker** (`~/cs329h/check_run.py`, W&B client in `~/cs329h/.wandb-venv`) | One command gives step, time left, cost so far and a per-batch table of reward, honest accuracy, cheat rate and answer length |
 | **Tested the judge on 20, then 100 pairs before the full batch** | Caught two kit bugs before they cost anything: Sonnet 5.5 rejects the kit's `temperature: 0`, and with thinking on (the default) the kit's 8-token answer limit and first-match parser would have mislabeled about 80% of pairs. Fixed in `judge_pairs.py` (adaptive thinking, effort medium, 4,096 tokens, verdict = last A/B/TIE in the reply); it also now logs tokens, cost and stop reasons |
 | **Checked the pair mix before spending on the judge** | Found that only 13% of random pairs are honest-vs-cheat, so the guide's 3,000 pairs would leave about 400 usable, far below the plan's 1,500 (decision 5) |
@@ -101,6 +103,9 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | Nov 17 | Smoke test (2 H200s, 11 and 13 min) | ~$3 |
 | **Nov 19** | **Actual total so far (Modal dashboard)** | **$16.59** (the estimates above were high; the real rate is closer to $4.5–5 per H200-hour) |
 | Nov 19 | Wave 1 run 1: `cs_nomonitor_s9` (2.1 h on one H200) | ~$11 |
+| Nov 19 | Judge, 12,000 pairs (Anthropic credits, not Modal) | $17.87 |
+| Nov 19 | HF backup uploads (CPU) | < $0.50 |
+| Nov 19 | Wave 1 run 2: `cs_rulepenalty_data_s9` (launched 12:48 pm) | ~$13–18 est. |
 
 ## 📝 Departures from the guide and the plan (copy into the paper's Methods)
 

@@ -372,9 +372,26 @@ def train_one(params: dict, sweep_name: str) -> dict:
         sys.path.insert(0, REPO_REMOTE)
 
     params, run_name, out_dir, log_path = _prepare_params(params, sweep_name)
+
+    # CS329H: also commit the volume every 10 min, so a run that is killed from outside
+    # (e.g. the workspace hits its Modal spend cap) keeps its attempt log and logs so far.
+    # The `finally` commit below does not run when the container is killed outright.
+    import threading
+    stop_commits = threading.Event()
+
+    def _periodic_commit(every_s: int = 600):
+        while not stop_commits.wait(every_s):
+            try:
+                vol.commit()
+                print("[modal] periodic volume commit ok", flush=True)
+            except Exception as e:  # never let a failed commit touch training
+                print(f"[modal] periodic volume commit failed: {e}", flush=True)
+
+    threading.Thread(target=_periodic_commit, daemon=True).start()
     try:
         result = _run_training(params, log_path)
     finally:
+        stop_commits.set()
         vol.commit()  # ensure outputs are flushed to the volume
 
     return {**result, "run_name": run_name, "output_dir": out_dir}
