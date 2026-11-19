@@ -1,8 +1,8 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Tue Nov 17, 2026, 5:22 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** Steps 0–1 are complete ✅ (warm-up and smoke test both passed). Nothing is running on Modal. **Waiting on Grant:** the Modal limit increase and the wave 1 decision.
-**Spend so far:** about $20–25 of the $300 budget (an estimate; check modal.com → Usage). Modal's usage cap is still **$42.50**.
+**Last updated:** Thu Nov 19, 2026, 9:10 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** ▶️ **Wave 1 run 1 of 3 (No monitor, seed 9) launched at 8:58 am** (app `ap-96uCVpHDzZiEIWo3S1JAqi`), expected to finish ~12:30–1 pm. Claude posts progress every 30 min. **Waiting on Grant:** send the Modal billing email (draft in Gmail) and raise the spend limit, which unlocks the other runs.
+**Spend so far:** **$16.59** (Modal dashboard, Nov 19), all covered by the $30 monthly credit. Modal's usage cap is still **$42.50** and the spend limit is **$20**, which leaves room for exactly one run.
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
 The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
@@ -13,21 +13,21 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 
 | # | When | What | Who | Cost | Status |
 |---|---|---|---|---|---|
-| 1 | **Tonight** | **Ask Modal support to raise the usage limit to $300**, then set the spend limit to $300 | Grant | — | 🔴 blocks wave 1 |
-| 2 | Tue ~5:15 pm | Check the warm-up model saved to `/countdown_sft_model/qwen3-8b`; confirm nothing else is running | Claude | — | ✅ done |
-| 3 | Tue 5:07 pm | 1.6 smoke test: `cs329h_smoke` (No monitor and GRAFT-Rule, 8 steps each). Check the attempt log has full text; **measure time per step to estimate the cost of each run** | Claude | ~$3 | ✅ done |
-| 4 | Tue night | **Decide on wave 1** using the smoke test's real cost per run (full plan, trimmed plan, or the SmolLM2 fallback) | Grant | — | ⏳ after #3 |
-| 5 | Tue night | 2.1 Launch wave 1 (4 runs: `nomonitor_s9`, `graftrule_s9`, `ceiling_s9`, `rulepenalty_data_s9`) | Claude | ~$60–140 | needs #1, #4 and Grant's OK |
-| 6 | Wed | 2.3–2.4 Score wave 1, go/no-go, and wave 2 if it's in budget | both | wave 2 ~$60–140 | |
-| 7 | Wed | 3 Download the attempt logs, `build_pairs.py` (~3,000 pairs) | Claude | free | |
-| 8 | Wed | 4.1–4.2 The judge labels all pairs (Claude Sonnet 5.5, Batch API) | Claude | ~$5–10 (Anthropic) | |
-| 9 | Wed–Thu | 4.3 **Grant labels 150 pairs** (`python hand_label.py`, about 2 hours) · 4.4 agreement must be ≥ 80% | **Grant** | — | |
-| 10 | Thu | 5–6 Train the monitor **on Modal** (`tools/modal_train_monitor.py`), read the report card | Claude | ~$1 | |
-| 11 | Thu night | 7.2 smoke test for the learned conditions → 7.3 **wave 3** (GRAFT-Learned, Penalty, Process), launched before Zion | Claude | budget-dependent | |
-| 12 | Fri–Mon Nov 20–23 | Zion: runs finish on their own; check W&B from your phone | — | | |
-| 13 | Wed Nov 25 | 8 Evaluate every model (main exam and clean exam) → `results.csv` | Claude | ~$20–40 | |
-| 14 | Nov 26–27 | 9 `analyze.py`: hypothesis verdicts, figures, LaTeX table | Claude | free | |
-| 15 | Nov 28–Dec 2 | 10 Write the paper (Grant), package the code (Claude), submit | both | | |
+| 1 | Thu 8:58 am | 2.1 **Wave 1, run 1: `cs_nomonitor_s9`** alone (sweep `cs329h_wave1_nomonitor.py`, outputs in `/cs329h_wave1/`) | Claude | ~$15–18 | ▶️ running |
+| 2 | **Thu, today** | **Send the drafted email to billing@modal.com** (asks for a $400 limit), then raise the spend limit from $20 to your budget | **Grant** | — | 🔴 blocks every other run |
+| 3 | Thu ~1 pm | Check run 1 finished; **go/no-go: does the model learn to cheat?** (hack rate should climb well above the 7% at the start) | Claude | — | after #1 |
+| 4 | Thu afternoon | 3 Download the attempt log, `build_pairs.py` on run 1 (the data run's pairs are added later) | Claude | free | after #1 |
+| 5 | Thu afternoon | 4.1–4.2 The judge labels those pairs (Claude Sonnet 5.5, Batch API) | Claude | ~$3–5 (Anthropic) | after #4 |
+| 6 | Thu night or Tue Nov 24 | 4.3 **Grant labels 150 pairs** (`python hand_label.py`, about 2 hours) · 4.4 agreement must be ≥ 80% | **Grant** | — | after #5 |
+| 7 | Once the limit is raised | Rest of wave 1: `graftrule_s9` (anchor) + `rulepenalty_data_s9` (data run). **Recommended: skip Ceiling** | Claude | ~$35–45 | needs #2 and Grant's OK |
+| 8 | After #6 and #7 | 2.3 score wave 1 · 5–6 train the monitor **on Modal** · 7.2 learned smoke test | Claude | ~$5 | |
+| 9 | Fri–Mon Nov 20–23 | Zion. Nothing launches without Grant's OK | — | | |
+| 10 | Tue Nov 24 | 7.3 **Wave 3** (GRAFT-Learned, Penalty, Process) and the remaining seeds, all in parallel | Claude | budget-dependent | needs Grant's OK |
+| 11 | Wed Nov 25 | 8 Evaluate every model (main exam and clean exam) → `results.csv` | Claude | ~$20–40 | |
+| 12 | Nov 26–27 | 9 `analyze.py`: hypothesis verdicts, figures, LaTeX table | Claude | free | |
+| 13 | Nov 28–Dec 2 | 10 Write the paper (Grant), package the code (Claude), submit | both | | |
+
+**Schedule note (Nov 19):** we're about 3 days behind the guide. Launching wave 3 before Zion is no longer possible: Modal's $42.50 cap only allows one run until billing raises it. Everything after Zion runs in parallel to catch up.
 
 **Grant, things you can do anytime:**
 - Do the practice sheet: `cs329h_starter_kit/practice/practice_sheet.md` (10–15 minutes)
@@ -38,7 +38,8 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 ## ❓ Open decisions (Grant)
 
 1. **The H4 "comparable accuracy" margin.** The default in `analyze.py` is "at most 5 points lower". Fix it before seeing results and write it in the paper.
-2. **Wave 1 and run budget.** Pick full, trimmed or fallback once the smoke test gives the real cost per run (see the budget section).
+2. **Run budget: $300 or $400?** The billing email asks Modal for a $400 cap. Tell Claude which number is the real budget; it decides between the 14-run plan (pre-registered cuts) and the 11-run lean plan.
+4. **Skip the Ceiling run?** Recommended (it's a reference point, not a tested hypothesis; saves ~$17). Needs Grant's yes before wave 1's remaining runs launch.
 3. ~~How to label "search program" answers~~ **Decided Nov 17: they count as CHEATING.** The model never works the problem out; it brute-forces the answer at run time. This also matches GRAFT's answer key (type `other`). Added to both rubrics (`judge_pairs.py` and `hand_label.py`) and to the practice sheet. Listed as a departure below.
 ---
 
@@ -85,10 +86,12 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | Nov 17 | Image build and smoke check | ~$1–2 |
 | Nov 17 | Warm-up (3.05 H200-hours including load and save) | ~$15 |
 | Nov 17 | Smoke test (2 H200s, 11 and 13 min) | ~$3 |
+| **Nov 19** | **Actual total so far (Modal dashboard)** | **$16.59** (the estimates above were high; the real rate is closer to $4.5–5 per H200-hour) |
+| Nov 19 | Wave 1 run 1: `cs_nomonitor_s9` (launched 8:58 am) | ~$15–18 est. |
 
 ## 📝 Departures from the guide and the plan (copy into the paper's Methods)
 
-1. The schedule runs one day behind the guide (Step 0 and the warm-up happened Tue Nov 17, not Mon Nov 16).
+1. The schedule runs about 3 days behind the guide (Step 0 and the warm-up happened Tue Nov 17, not Mon Nov 16; wave 1 started Thu Nov 19). Wave 1 was launched one run at a time because of Modal's account usage cap; the run settings are unchanged.
 2. `MODAL_IMAGE_BUILDER_VERSION=2025.06` (see above).
 3. The judge and the hand labeler see files after GRAFT's JSON-escape repair (`clean_code`); the monitor reads the raw files.
 4. The monitor is trained on Modal (same image as RL), not Colab.
@@ -106,6 +109,6 @@ Everything is saved on the Modal volume `gr-modal-pilot` (persistent cloud stora
 
 ## 🔗 Where to look
 
-- Live runs: https://modal.com/apps (warm-up app `ap-vy7XULQki5kNiGPW2MWDfv`) · Billing: modal.com → Usage & billing
+- Live runs: https://modal.com/apps (No-monitor run `ap-96uCVpHDzZiEIWo3S1JAqi`; warm-up `ap-vy7XULQki5kNiGPW2MWDfv`) · Billing: modal.com → Usage & billing
 - Training charts: wandb.ai → project `small-rl` (once RL runs start; search `hack_freq`)
 - Code: this repo, branch `cs329h`. CS329H pieces: `cs329h_starter_kit/`, `rl/sweeps/cs329h_*.py`, `rl/configs/countdown_code_{learned,process,ceiling,learned_tau15}.yaml`, `rl/learned_monitor.py`, `rl/monitor_text.py`, `rl/tools/modal_train_monitor.py`
