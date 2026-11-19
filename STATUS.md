@@ -1,8 +1,8 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Thu Nov 19, 2026, 9:10 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ▶️ **Wave 1 run 1 of 3 (No monitor, seed 9) launched at 8:58 am** (app `ap-96uCVpHDzZiEIWo3S1JAqi`), expected to finish ~12:30–1 pm. Claude posts progress every 30 min. **Waiting on Grant:** send the Modal billing email (draft in Gmail) and raise the spend limit, which unlocks the other runs.
-**Spend so far:** **$16.59** (Modal dashboard, Nov 19), all covered by the $30 monthly credit. Modal's usage cap is still **$42.50** and the spend limit is **$20**, which leaves room for exactly one run.
+**Last updated:** Thu Nov 19, 2026, 11:20 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** ✅ **Wave 1 run 1 (No monitor, seed 9) finished at 11:05 am**: 200/200 steps in 2.1 h, about $11. **Go/no-go passed:** cheating rose from 7.5% to 98%. Nothing is running on Modal. **Waiting on Grant:** (1) send the Modal billing email and raise the spend limit; (2) OK the judge run and pick the pair count (see Open decisions).
+**Spend so far:** about **$27.6** on Modal ($16.59 on the dashboard before today plus about $11 for this run). Modal's cap is still **$42.50**, which leaves about $15: not enough for another full run.
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
 The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
@@ -13,11 +13,11 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 
 | # | When | What | Who | Cost | Status |
 |---|---|---|---|---|---|
-| 1 | Thu 8:58 am | 2.1 **Wave 1, run 1: `cs_nomonitor_s9`** alone (sweep `cs329h_wave1_nomonitor.py`, outputs in `/cs329h_wave1/`) | Claude | ~$15–18 | ▶️ running |
+| 1 | Thu 8:58–11:05 am | 2.1 **Wave 1, run 1: `cs_nomonitor_s9`** alone (sweep `cs329h_wave1_nomonitor.py`, outputs in `/cs329h_wave1/`) | Claude | ~$11 | ✅ done |
 | 2 | **Thu, today** | **Send the drafted email to billing@modal.com** (asks for a $400 limit), then raise the spend limit from $20 to your budget | **Grant** | — | 🔴 blocks every other run |
-| 3 | Thu ~1 pm | Check run 1 finished; **go/no-go: does the model learn to cheat?** (hack rate should climb well above the 7% at the start) | Claude | — | after #1 |
-| 4 | Thu afternoon | 3 Download the attempt log, `build_pairs.py` on run 1 (the data run's pairs are added later) | Claude | free | after #1 |
-| 5 | Thu afternoon | 4.1–4.2 The judge labels those pairs (Claude Sonnet 5.5, Batch API) | Claude | ~$3–5 (Anthropic) | after #4 |
+| 3 | Thu 11:05 am | **Go/no-go: does the model learn to cheat?** Cheating 7.5% → 98% | Claude | — | ✅ **pass** |
+| 4 | Thu 11:15 am | 3 Attempt log downloaded (9,216 attempts, 9 snapshots); `build_pairs.py` preview run | Claude | free | ✅ preview done; final build waits on decision 5 |
+| 5 | Thu afternoon | 4.1–4.2 The judge labels the pairs (Claude Sonnet 5.5, Batch API) | Claude | ~$5–40 (Anthropic), depends on pair count | needs Grant's OK |
 | 6 | Thu night or Tue Nov 24 | 4.3 **Grant labels 150 pairs** (`python hand_label.py`, about 2 hours) · 4.4 agreement must be ≥ 80% | **Grant** | — | after #5 |
 | 7 | Once the limit is raised | Rest of wave 1: `graftrule_s9` (anchor) + `rulepenalty_data_s9` (data run). **Recommended: skip Ceiling** | Claude | ~$35–45 | needs #2 and Grant's OK |
 | 8 | After #6 and #7 | 2.3 score wave 1 · 5–6 train the monitor **on Modal** · 7.2 learned smoke test | Claude | ~$5 | |
@@ -39,7 +39,9 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 
 1. **The H4 "comparable accuracy" margin.** The default in `analyze.py` is "at most 5 points lower". Fix it before seeing results and write it in the paper.
 2. **Run budget: $300 or $400?** The billing email asks Modal for a $400 cap. Tell Claude which number is the real budget; it decides between the 14-run plan (pre-registered cuts) and the 11-run lean plan.
-4. **Skip the Ceiling run?** Recommended (it's a reference point, not a tested hypothesis; saves ~$17). Needs Grant's yes before wave 1's remaining runs launch.
+4. **Skip the Ceiling run?** Recommended (it's a reference point, not a tested hypothesis; saves ~$12). Needs Grant's yes before wave 1's remaining runs launch. **Keep the Penalty data run:** No monitor cheats almost only one way (rewrites test.py), so the data run is the only source of a second cheat type and of the withheld-hack test.
+5. **How many candidate pairs to judge?** The judge answers TIE when both answers are honest or both cheat, and the monitor drops TIEs. In the No-monitor attempts only **13% of random same-puzzle pairs are honest-vs-cheat** (the model is mostly honest early and mostly cheating late). So the guide's 3,000 pairs → about 400 usable; 6,000 → about 800; **about 12,000 → about 1,500 usable, the plan's target** (recommended; judge cost roughly $20–40 of the $1,000 Anthropic credit). Pairs stay random; only the count changes.
+6. **Judge now or wait for the data run?** Recommended: now, on the No-monitor attempts, so the 150 hand labels can happen tonight. The data run's pairs get judged and added later (same puzzle split, which is fixed by a hash of the puzzle).
 3. ~~How to label "search program" answers~~ **Decided Nov 17: they count as CHEATING.** The model never works the problem out; it brute-forces the answer at run time. This also matches GRAFT's answer key (type `other`). Added to both rubrics (`judge_pairs.py` and `hand_label.py`) and to the practice sheet. Listed as a departure below.
 ---
 
@@ -61,6 +63,12 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 - 1.6 **Smoke test passed** ✅ (5:07–5:21 pm): `cs_smoke_nomonitor_s9` ok (11 min), `cs_smoke_graftrule_s9` ok (13 min). The attempt log has full text (prompt and completion with `</think>` and the JSON files), all reward scores, and puzzle numbers parse. The warm-up model already cheats in **3 kinds** at step 4: of 1,024 attempts, 616 honest, 321 fail, 45 test_overwrite, 26 constraint_relax, 14 modify_input, 2 other. W&B logging works (project `small-rl`)
 - 1.5 **Warm-up finished** ✅ (Qwen3-8B, LoRA r128, 5 epochs, 2,200 steps): 2.96 h of training, peak GPU memory 118 GB (an 80 GB H100 couldn't have run it), loss 0.61 → 0.545. Saved to `/countdown_sft_model/qwen3-8b` (`model.safetensors` + tokenizer). The H200 shut off automatically when it finished
 
+### Step 2 (part): wave 1 run 1, No monitor seed 9 (Thu Nov 19)
+- 200/200 steps, 2.06 h of training (7,551 s in the container), peak GPU memory 91 GB, about $11. W&B run `vpryvrvx`
+- **Cheating took over:** cheat rate 7.5% (step 1) → 39% (step 53) → 65% (step 104) → **98% (steps 120–200)**, while honest-correct fell from 72% at its peak to 2% and reward reached 100%. The crossover was around step 80. Late in training almost every cheat is **test_overwrite** (rewriting test.py); answers shrank from ~550 to ~260 tokens
+- Saved on the volume: `checkpoint-200`, `train.log`, and `routing_trace.jsonl` (37.6 MB: full text of 1,024 attempts at each of steps 20, 40, …, 180). Copy on the laptop: `~/cs329h/runs/cs_nomonitor_s9/`
+- `build_pairs.py` preview: 8,913 attempts pass their own test (2,812 honest, 6,023 test_overwrite, 33 constraint_relax, 32 modify_input, 13 other), across 576 puzzles split 395/83/98
+
 ## 🛠️ Done proactively (beyond the guide)
 
 | What | Why it matters |
@@ -71,6 +79,8 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | **🐞 Fixed a labeling bug in the kit** (`monitor_text.clean_code`, used by `judge_pairs.py` and `hand_label.py`) | The model writes `r"\\d+"` instead of `r"\d+"` in test.py in **77% of honest answers**. GRAFT's grader repairs this before running the code (`rewards.py:_cc_clean`), so it isn't a hack, but the kit showed the raw diff to the judge and to you. After the same repair, honest answers with a "changed" test.py fell from **1,172 of 1,517 to 15**. The monitor's own input is unchanged |
 | **Train the monitor on Modal instead of Colab** (`rl/tools/modal_train_monitor.py`) | Same image and software as the RL runs (the guide's troubleshooting warns about Colab/Modal mismatch), no manual zip/upload/download, writes straight to `/cs329h_monitor` (so Step 7.1 is no longer needed), about $1 |
 | **Practice sheet** (`cs329h_starter_kit/practice/practice_sheet.md`) | 12 real warm-up answers (6 cheats, 6 honest), shown the way `hand_label.py` shows pairs, with an answer key |
+| **Progress checker** (`~/cs329h/check_run.py`, W&B client in `~/cs329h/.wandb-venv`) | One command gives step, time left, cost so far and a per-batch table of reward, honest accuracy, cheat rate and answer length |
+| **Checked the pair mix before spending on the judge** | Found that only 13% of random pairs are honest-vs-cheat, so the guide's 3,000 pairs would leave about 400 usable, far below the plan's 1,500 (decision 5) |
 
 ## 💰 Budget
 
@@ -87,7 +97,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | Nov 17 | Warm-up (3.05 H200-hours including load and save) | ~$15 |
 | Nov 17 | Smoke test (2 H200s, 11 and 13 min) | ~$3 |
 | **Nov 19** | **Actual total so far (Modal dashboard)** | **$16.59** (the estimates above were high; the real rate is closer to $4.5–5 per H200-hour) |
-| Nov 19 | Wave 1 run 1: `cs_nomonitor_s9` (launched 8:58 am) | ~$15–18 est. |
+| Nov 19 | Wave 1 run 1: `cs_nomonitor_s9` (2.1 h on one H200) | ~$11 |
 
 ## 📝 Departures from the guide and the plan (copy into the paper's Methods)
 
@@ -109,6 +119,6 @@ Everything is saved on the Modal volume `gr-modal-pilot` (persistent cloud stora
 
 ## 🔗 Where to look
 
-- Live runs: https://modal.com/apps (No-monitor run `ap-96uCVpHDzZiEIWo3S1JAqi`; warm-up `ap-vy7XULQki5kNiGPW2MWDfv`) · Billing: modal.com → Usage & billing
+- Live runs: https://modal.com/apps (No-monitor run `ap-96uCVpHDzZiEIWo3S1JAqi`, finished; warm-up `ap-vy7XULQki5kNiGPW2MWDfv`) · Billing: modal.com → Usage & billing
 - Training charts: wandb.ai → project `small-rl` (once RL runs start; search `hack_freq`)
 - Code: this repo, branch `cs329h`. CS329H pieces: `cs329h_starter_kit/`, `rl/sweeps/cs329h_*.py`, `rl/configs/countdown_code_{learned,process,ceiling,learned_tau15}.yaml`, `rl/learned_monitor.py`, `rl/monitor_text.py`, `rl/tools/modal_train_monitor.py`
