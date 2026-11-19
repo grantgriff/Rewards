@@ -91,8 +91,11 @@ def submit(args):
 
 
 def parse_label(text):
-    m = re.search(r"\b(TIE|A|B)\b", (text or "").upper())
-    return m.group(1) if m else "ERR"
+    # With thinking on, the judge often explains briefly and ends with the verdict on its
+    # own line ("...\n\nTIE"). Take the LAST standalone A/B/TIE: the first match can be the
+    # article "a" or "Response A" inside the explanation.
+    m = re.findall(r"\b(TIE|A|B)\b", (text or "").upper())
+    return m[-1] if m else "ERR"
 
 
 def collect(args):
