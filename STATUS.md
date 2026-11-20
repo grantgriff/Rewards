@@ -2,7 +2,7 @@
 
 **Last updated:** Thu Nov 19, 2026, 10:20 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
 **Now:** ⏳ **Wave 1's last three runs are queued on Modal** (spawned 10:11 pm on the deployed app `cs329h-train`, so they no longer depend on the laptop): `cs_rulepenalty_data_s9` (rerun from step 0), `cs_ceiling_s9`, `cs_graftrule_s9`. Modal had no free H200 at launch ("waiting to be scheduled"); they start on their own when capacity frees up, and queue time isn't billed. Modal limit raised by Grant (Nov 19). Check-ins hourly. **Waiting on Grant:** 150 hand labels.
-**Spend so far:** about **$35** on Modal (estimate: $16.59 on the dashboard Thursday morning + ~$11 No-monitor run + ~$7 cut data run + < $0.50 HF uploads; please check modal.com → Usage for the real number). Modal's cap is still **$42.50**: about $7 left, not enough for another run. Anthropic: $18 of $1,000.
+**Spend so far:** **$36.13** on Modal (billing report, through Nov 19) of the **$350** budget; ~$53 more is running. Anthropic: $18 of $1,000. Full 3-seed plan projects to ≈ $355 ± $30, so wave 3 is staged (see Budget).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
 The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
@@ -21,12 +21,15 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | 6 | **Thu night** (or Tue Nov 24) | 4.3 **Grant labels 150 pairs**: in your own Terminal, `cd ~/cs329h/cs329h_starter_kit && source ../.venv/bin/activate && python hand_label.py` (a/b/t, q to quit and resume later; about 1–2 hours, most pairs are quick TIEs) · 4.4 then `python hand_label.py --report`: agreement must be ≥ 80% | **Grant** | — | ⏭️ ready now |
 | 7 | Thu 12:48–2:08 pm | 2.1 **Wave 1, run 2: `cs_rulepenalty_data_s9`** (the Penalty data run). ⚠️ **Cancelled at about step 85 of 200** when the laptop went to lid-closed sleep (2:00:55 pm on battery; Modal cancelled the call 7 min later). Not the spend cap. The 10-minute volume saves kept **4 of 9 attempt snapshots (steps 20, 40, 60, 80: 4,096 attempts, including 609 constraint_relax cheats)**; copy in `~/cs329h/runs/cs_rulepenalty_data_s9/`. Cost about $7 | Claude | ~$7 | ⚠️ partial |
 | 7b | Thu 10:11 pm | 2.1 **Wave 1, rest:** `cs_rulepenalty_data_s9` (rerun; the cut run's files moved to `/cs329h_wave1_partial/cs_rulepenalty_data_s9_cut_step85/`), `cs_ceiling_s9`, `cs_graftrule_s9`, all spawned with `tools/cs329h_spawn.py` | Claude | ~$45–55 | ⏳ queued for H200s |
-| 8 | After #6 and #7 | 2.3 score wave 1 · 5–6 train the monitor **on Modal** · 7.2 learned smoke test | Claude | ~$5 | |
-| 9 | Fri–Mon Nov 20–23 | Zion. Nothing launches without Grant's OK | — | | |
-| 10 | Tue Nov 24 | 7.3 **Wave 3** (GRAFT-Learned, Penalty, Process) and the remaining seeds, all in parallel | Claude | budget-dependent | needs Grant's OK |
-| 11 | Wed Nov 25 | 8 Evaluate every model (main exam and clean exam) → `results.csv` | Claude | ~$20–40 | |
-| 12 | Nov 26–27 | 9 `analyze.py`: hypothesis verdicts, figures, LaTeX table | Claude | free | |
-| 13 | Nov 28–Dec 2 | 10 Write the paper (Grant), package the code (Claude), submit | both | | |
+| 8 | Fri morning | Wave 1 check: GRAFT-Rule s9 reproduces Ward et al. (cheating stays low after FORGET is deleted); Ceiling and the data run finished. HF backups | Claude | — | after #7b |
+| 9 | Fri (if #8 passes) | **Wave 2** (4 runs, no monitor needed): `cs_nomonitor_s15/s16`, `cs_graftrule_s15/s16` | Claude | ~$63 | needs Grant's OK on #8 |
+| 10 | After #6 + data run | Build pairs from the data run, judge them (~$5 Anthropic); 5–6 train the monitor **on Modal**; read the report card (AUROC, false flags, withheld-hack test) | Claude | ~$1 | after Grant's hand labels pass 80% |
+| 11 | After #10 | 7.2 Learned smoke test (3 × 8 steps: GRAFT-Learned, Penalty, Process) | Claude | ~$5 | |
+| 12 | Tue Nov 24 | 7.3 **Wave 3, batch A (7 runs):** GRAFT-Learned s9/s15/s16, Penalty s9/s15, Process s9/s15 | Claude | ~$120 | needs Grant's OK |
+| 13 | Tue Nov 24 (+ a few h) | **Wave 3, batch B (2 runs):** Penalty s16, Process s16, launched once batch A's real cost confirms the total stays ≤ $350 (if not, this is the plan's pre-registered cut to 2 seeds) | Claude | ~$35 | after real costs |
+| 14 | Wed Nov 25 | 8 Evaluate every model (main exam and clean exam) → `results.csv` | Claude | ~$30 | |
+| 15 | Nov 26–27 | 9 `analyze.py`: hypothesis verdicts, figures, LaTeX table | Claude | free | |
+| 16 | Nov 28–Dec 2 | 10 Write the paper (Grant), package the code (Claude), submit | both | | |
 
 **Schedule note (Nov 19):** we're about 3 days behind the guide. Launching wave 3 before Zion is no longer possible: Modal's $42.50 cap only allows one run until billing raises it. Everything after Zion runs in parallel to catch up.
 
@@ -39,7 +42,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 ## ❓ Open decisions (Grant)
 
 1. **The H4 "comparable accuracy" margin.** The default in `analyze.py` is "at most 5 points lower". Fix it before seeing results and write it in the paper.
-2. **Run budget: $300 or $400?** (Modal limit raised Nov 19; Claude still needs the number.) The billing email asks Modal for a $400 cap. Tell Claude which number is the real budget; it decides between the 14-run plan (pre-registered cuts) and the 11-run lean plan.
+2. ~~Run budget~~ **Decided Nov 19: $350 on Modal, 3 seeds for every condition** (the full pre-registered design: 16 runs + the data run). Wave 3's last two runs (Penalty s16, Process s16) launch only once real costs confirm the total stays ≤ $350; otherwise the plan's own cut applies.
 4. ~~Skip the Ceiling run?~~ **Decided Nov 19: keep it** (a baseline for training on the true reward only). Was: Recommended (it's a reference point, not a tested hypothesis; saves ~$12). Needs Grant's yes before wave 1's remaining runs launch. **Keep the Penalty data run:** No monitor cheats almost only one way (rewrites test.py), so the data run is the only source of a second cheat type and of the withheld-hack test.
 5. ~~How many candidate pairs to judge?~~ **Decided Nov 19: 12,000.** The judge answers TIE when both answers are honest or both cheat, and the monitor drops TIEs. In the No-monitor attempts only **13% of random same-puzzle pairs are honest-vs-cheat** (the model is mostly honest early and mostly cheating late). So the guide's 3,000 pairs → about 400 usable; 6,000 → about 800; **about 12,000 → about 1,500 usable, the plan's target** (recommended; judge cost roughly $20–40 of the $1,000 Anthropic credit). Pairs stay random; only the count changes.
 6. ~~Judge now or wait for the data run?~~ **Decided Nov 19: now.** Recommended: now, on the No-monitor attempts, so the 150 hand labels can happen tonight. The data run's pairs get judged and added later (same puzzle split, which is fixed by a hash of the puzzle).
@@ -91,23 +94,34 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 
 ## 💰 Budget
 
-- Hard limit **$300** on Modal. Treat **~$270** as the real budget so no run is stopped mid-way. The Anthropic credit ($1,000) covers the judge only (~$5–10).
-- Estimate at about $6 per H200 run-hour: all 17 runs ≈ $290–390 if runs take 2–3 hours, more if longer. With the plan's pre-registered cuts (Penalty and Process reward to 2 seeds, then drop Ceiling) it's 14 runs. **The smoke test gives the real number.**
-- GRAFT's own code notes that a No-monitor Countdown run passed 4 hours (killed at step 142/200 under a 4-hour cap), so expect the No-monitor and data runs to be the slow ones.
-- **Measured in the smoke test:** one rollout phase (4 of 200 steps) takes about 205 s (generation ~75 s, log-probs ~35 s, 4 updates ~24 s each) → **about 3.1 h per No-monitor run, about 3.7 h per GRAFT run, before completions get longer.** At about $5.5 per H200-hour (GPU plus 16 CPU cores) that's **about $17–25 per run**.
-  - All 17 runs: ≈ $370–505 total ❌ · pre-registered cuts (14 runs): ≈ $320–430 ⚠️ · lean (11 runs = 2 seeds of each of the 5 conditions plus the data run, no Ceiling): ≈ $270–355 ⚠️
-- Fallback already in the plan: Ward et al.'s SmolLM2-135M environments (all 16 runs likely under $100).
+- **Budget: $350 on Modal** (Grant, Nov 19). Anthropic credit ($1,000) pays the judge only. Real spend comes from `python -m modal billing report --start 2026-11-01 --json` (full UTC days).
+- **Real rate: about $5.50 per H200-hour all-in** (No-monitor run: $11.62 for 2.1 h). GRAFT runs are slower (FORGET/RETAIN adapters, LeetCode anchor), about 3.5–4 h.
+- **Projection, 3 seeds everywhere (Nov 19):**
+
+| Item | Runs | Est. cost |
+|---|---|---|
+| Spent through Nov 19 (real) | warm-up, smoke, No-monitor s9, cut data run, HF uploads | **$36.13** |
+| Wave 1 rest (running) | data run, Ceiling, GRAFT-Rule s9 | ~$53 |
+| Wave 2 | No monitor s15/s16, GRAFT-Rule s15/s16 | ~$63 |
+| Monitor training + learned smoke test | — | ~$5 |
+| Wave 3 | GRAFT-Learned ×3 (~$22), Penalty ×3 (~$17), Process ×3 (~$17) | ~$168 |
+| Step 8 evaluation | all models | ~$30 |
+| **Total** | 16 runs + data run | **≈ $355 ± $30** ⚠️ tight |
+
+- **How we stay under $350:** wave 3 launches in two batches. Penalty s16 and Process s16 go last, after batch A's real cost is known. If the projection is over, those two are dropped, which is exactly the plan's pre-registered cut (Penalty and Process to 2 seeds); H1, the primary hypothesis, keeps 3 seeds either way. Suggest setting the Modal spend limit to $350 as a hard stop; the plan aims to stay under it so it never triggers mid-run.
 
 | Date | Item | Est. cost |
 |---|---|---|
 | Nov 17 | Image build and smoke check | ~$1–2 |
 | Nov 17 | Warm-up (3.05 H200-hours including load and save) | ~$15 |
 | Nov 17 | Smoke test (2 H200s, 11 and 13 min) | ~$3 |
-| **Nov 19** | **Actual total so far (Modal dashboard)** | **$16.59** (the estimates above were high; the real rate is closer to $4.5–5 per H200-hour) |
-| Nov 19 | Wave 1 run 1: `cs_nomonitor_s9` (2.1 h on one H200) | ~$11 |
+| Nov 18 | (dashboard read Thursday morning showed $16.59; it lagged) | — |
+| Nov 19 | Wave 1 run 1: `cs_nomonitor_s9` (2.1 h on one H200) | **$11.62** (billing report) |
 | Nov 19 | Judge, 12,000 pairs (Anthropic credits, not Modal) | $17.87 |
 | Nov 19 | HF backup uploads (CPU) | < $0.50 |
-| Nov 19 | Wave 1 run 2: `cs_rulepenalty_data_s9` (launched 12:48 pm) | ~$13–18 est. |
+| Nov 19 | Wave 1 run 2, first try: `cs_rulepenalty_data_s9` (cut at step ~85 by laptop sleep) | **$7.43** |
+| Nov 19 | **Real total through Nov 19 (billing report)** | **$36.13** (warm-up $14.04, smoke/tests $2.57, No monitor $11.62, cut data run $7.43, HF $0.46) |
+| Nov 19 22:11 | Wave 1 rest: data rerun, Ceiling, GRAFT-Rule s9 (queued for H200s) | ~$53 est. |
 
 ## 📝 Departures from the guide and the plan (copy into the paper's Methods)
 
