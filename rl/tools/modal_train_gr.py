@@ -1128,6 +1128,16 @@ def _dispatch_packed_sweep(sweep_module_name: str, sweep_name: str,
     print(f"[modal] sync back: modal volume get gr-modal-pilot / {REPO_LOCAL}/output/")
 
 
+@app.function(image=modal.Image.debian_slim(python_version="3.11"), cpu=0.25, timeout=15 * 60)
+def ping(seconds: int = 180) -> str:
+    """CS329H: a near-free CPU job used to prove that spawned calls on the DEPLOYED app
+    keep running after the laptop disconnects (see tools/cs329h_spawn.py)."""
+    import time
+    t0 = time.time()
+    time.sleep(seconds)
+    return f"ping finished after {time.time() - t0:.0f}s"
+
+
 @app.local_entrypoint()
 def launch_sweep(sweep_module: str, sweep_name: str):
     """Generic dispatch: import a sweeps module (defines `runs`) and run each
