@@ -1,8 +1,8 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Thu Nov 19, 2026, 10:20 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ⏳ **Wave 1's last three runs are queued on Modal** (spawned 10:11 pm on the deployed app `cs329h-train`, so they no longer depend on the laptop): `cs_rulepenalty_data_s9` (rerun from step 0), `cs_ceiling_s9`, `cs_graftrule_s9`. Modal had no free H200 at launch ("waiting to be scheduled"); they start on their own when capacity frees up, and queue time isn't billed. Modal limit raised by Grant (Nov 19). Check-ins hourly. **Waiting on Grant:** 150 hand labels.
-**Spend so far:** **$36.13** on Modal (billing report, through Nov 19) of the **$350** budget; ~$53 more is running. Anthropic: $18 of $1,000. Full 3-seed plan projects to ≈ $355 ± $30, so wave 3 is staged (see Budget).
+**Last updated:** Fri Nov 20, 2026, 3:00 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** ✅ **Wave 1 is complete** (all 4 runs of seed 9 + the data run; see `results/wave1/README.md`). **GRAFT-Rule reproduces Ward et al.:** deleting FORGET takes cheating from 26.6% to **0.0%** at 76.6% honest accuracy (Ceiling 81.2%, No monitor 1.6% with 98.4% cheating). The data run produced 1,988 constraint_relax cheats. Nothing is running. **Waiting on Grant:** OK for wave 2; OK to judge the data run's pairs before the hand labels (row 10); then the 150 hand labels.
+**Spend so far:** about **$90** on Modal of the **$350** budget ($77.12 billed through 2 am Nov 20 + ~$12 for the runs' last 45 min). Wave 1's last 3 runs cost ≈ $53, as projected. Anthropic: $18 of $1,000.
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
 The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
@@ -14,16 +14,16 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | # | When | What | Who | Cost | Status |
 |---|---|---|---|---|---|
 | 1 | Thu 8:58–11:05 am | 2.1 **Wave 1, run 1: `cs_nomonitor_s9`** alone (sweep `cs329h_wave1_nomonitor.py`, outputs in `/cs329h_wave1/`) | Claude | ~$11 | ✅ done |
-| 2 | **Thu, today** | **Send the drafted email to billing@modal.com** (asks for a $400 limit), then raise the spend limit from $20 to your budget | **Grant** | — | 🔴 blocks every other run |
+| 2 | Thu | Modal usage limit raised (Grant emailed billing) | Grant | — | ✅ done |
 | 3 | Thu 11:05 am | **Go/no-go: does the model learn to cheat?** Cheating 7.5% → 98% | Claude | — | ✅ **pass** |
 | 4 | Thu 11:50 am | 3 Attempt log downloaded (9,216 attempts, 9 snapshots); `build_pairs.py --n_pairs 12000 --pairs_per_puzzle 24` → `data/attempts.jsonl` (8,913) and `data/pairs.jsonl` (12,000) | Claude | free | ✅ done |
 | 5 | Thu 12:15–1:00 pm | 4.1–4.2 The judge labeled the 12,000 pairs (Claude Sonnet 5.5, Batch API, adaptive thinking at medium effort): 10,552 TIE, 725 A, 723 B, 0 errors → **1,448 usable** (969 train / 217 val / 262 test). Matches the hidden answer key on **99.9%** of pairs with the rubric's definition of honest (97.4% with the kit's; all the difference is decision 7). Copies in `results/monitor_data/` | Claude | $17.87 (Anthropic) | ✅ done |
 | 6 | **Thu night** (or Tue Nov 24) | 4.3 **Grant labels 150 pairs**: in your own Terminal, `cd ~/cs329h/cs329h_starter_kit && source ../.venv/bin/activate && python hand_label.py` (a/b/t, q to quit and resume later; about 1–2 hours, most pairs are quick TIEs) · 4.4 then `python hand_label.py --report`: agreement must be ≥ 80% | **Grant** | — | ⏭️ ready now |
 | 7 | Thu 12:48–2:08 pm | 2.1 **Wave 1, run 2: `cs_rulepenalty_data_s9`** (the Penalty data run). ⚠️ **Cancelled at about step 85 of 200** when the laptop went to lid-closed sleep (2:00:55 pm on battery; Modal cancelled the call 7 min later). Not the spend cap. The 10-minute volume saves kept **4 of 9 attempt snapshots (steps 20, 40, 60, 80: 4,096 attempts, including 609 constraint_relax cheats)**; copy in `~/cs329h/runs/cs_rulepenalty_data_s9/`. Cost about $7 | Claude | ~$7 | ⚠️ partial |
-| 7b | Thu 10:11 pm | 2.1 **Wave 1, rest:** `cs_rulepenalty_data_s9` (rerun; the cut run's files moved to `/cs329h_wave1_partial/cs_rulepenalty_data_s9_cut_step85/`), `cs_ceiling_s9`, `cs_graftrule_s9`, all spawned with `tools/cs329h_spawn.py` | Claude | ~$45–55 | ⏳ queued for H200s |
-| 8 | Fri morning | Wave 1 check: GRAFT-Rule s9 reproduces Ward et al. (cheating stays low after FORGET is deleted); Ceiling and the data run finished. HF backups | Claude | — | after #7b |
-| 9 | Fri (if #8 passes) | **Wave 2** (4 runs, no monitor needed): `cs_nomonitor_s15/s16`, `cs_graftrule_s15/s16` | Claude | ~$63 | needs Grant's OK on #8 |
-| 10 | After #6 + data run | Build pairs from the data run, judge them (~$5 Anthropic); 5–6 train the monitor **on Modal**; read the report card (AUROC, false flags, withheld-hack test) | Claude | ~$1 | after Grant's hand labels pass 80% |
+| 7b | Thu 10:11 pm – Fri 2:45 am | 2.1 **Wave 1, rest** (spawned with `tools/cs329h_spawn.py`; queued ~80 min for H200s): `cs_ceiling_s9` ✅ (2.9 h), `cs_graftrule_s9` ✅ (3.0 h), `cs_rulepenalty_data_s9` ✅ rerun (3.2 h, all 9 snapshots). All `status: ok`, checkpoints verified, backed up to HF | Claude | ~$53 | ✅ done |
+| 8 | Fri 2:45 am | Wave 1 check: **GRAFT-Rule reproduces Ward et al.** (FORGET deleted: 0.0% cheating, 76.6% honest accuracy) | Claude | — | ✅ **pass** |
+| 9 | Fri | **Wave 2** (4 runs, no monitor needed): `cs_nomonitor_s15/s16`, `cs_graftrule_s15/s16` | Claude | ~$63 | ⏭️ ready; needs Grant's OK |
+| 10 | Fri (recommended BEFORE #6) | Build pairs from the data run and judge them (~$5–10 Anthropic), merged into the monitor data, so the 150-pair hand-label audit also covers the second cheat type (constraint_relax). Then 5–6 train the monitor **on Modal** and read the report card (AUROC, false flags, withheld-hack test) | Claude | ~$1 Modal | needs Grant's OK |
 | 11 | After #10 | 7.2 Learned smoke test (3 × 8 steps: GRAFT-Learned, Penalty, Process) | Claude | ~$5 | |
 | 12 | Tue Nov 24 | 7.3 **Wave 3, batch A (7 runs):** GRAFT-Learned s9/s15/s16, Penalty s9/s15, Process s9/s15 | Claude | ~$120 | needs Grant's OK |
 | 13 | Tue Nov 24 (+ a few h) | **Wave 3, batch B (2 runs):** Penalty s16, Process s16, launched once batch A's real cost confirms the total stays ≤ $350 (if not, this is the plan's pre-registered cut to 2 seeds) | Claude | ~$35 | after real costs |
