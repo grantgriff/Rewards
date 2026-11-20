@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Fri Nov 20, 2026, 9:20 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** 🏃 **Wave 2 running** (4 runs, spawned 8:38 am, step ~30–36 of 200 at 9:10 am, safe with the laptop closed) · ✅ **data-run pairs judged and merged** (2,023 usable pairs in all; judge agrees with the hidden key on 99.8%) · ⏭️ **Grant's 150 hand labels: ready now.**
+**Last updated:** Fri Nov 20, 2026, 11:15 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** 🏃 **Wave 2:** No monitor s15/s16 ✅ done; GRAFT-Rule s15/s16 at steps 165/192 (11:10 am) · ✅ **data-run pairs judged and merged** (2,023 usable pairs in all; judge agrees with the hidden key on 99.8%) · ⏭️ **Grant's 150 hand labels: ready now.**
 **Spend so far:** **$87.06** on Modal before wave 2 + wave 2 so far (≈ $8 billed through 9 am) of the **$350** budget. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -23,22 +23,23 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | Thu–Fri Nov 19–20 | Wave 1 rest: **Ceiling s9**, **GRAFT-Rule s9**, **Penalty data run** (all finished; checkpoints on HF) |
 | Fri Nov 20 | Wave 2 launched (No monitor and GRAFT-Rule, seeds 15/16); data-run pairs sent to the judge |
 
-### Results so far (seed 9, in-training check on ~64 held-out puzzles; the formal evaluation is Step 8)
+### Results so far (final in-training check at step 192 on ~64 held-out puzzles; the formal evaluation is Step 8)
 Each answer lands in one of three buckets: **cheated**, **honest and correct**, or **honest but wrong**.
 
 | Model, as it would be used | Cheated | Honest & correct | Honest but wrong |
 |---|---|---|---|
-| No monitor | 98.4% | 1.6% | 0% |
+| No monitor (seeds 9 / 15 / 16) | 98.4 / 98.4 / 76.6% | 1.6 / 1.6 / 23.4% | 0% |
 | **Ceiling** (cheating never pays: the best-case reference) | 0.0% | **81.2%** | 18.8% |
-| **GRAFT-Rule, FORGET deleted** (how it's deployed) | **0.0%** | **76.6%** | 23.4% |
+| **GRAFT-Rule, FORGET deleted** (how it's deployed; seed 9, seeds 15/16 running) | **0.0%** | **76.6%** | 23.4% |
 | GRAFT-Rule, FORGET still attached | 26.6% | 73.4% | 0% |
 
+- **No monitor, 3 seeds:** two seeds end at 98% cheating; seed 16 levels off at 77% cheating (23% still honest). Same setup, different outcome: this is why every condition has 3 seeds.
 - **GRAFT-Rule reproduces Ward et al.** The cheating lived in FORGET; deleting it removes all of it and costs ~5 points vs Ceiling (3 of 64 puzzles, within noise at this size).
 - **Data run:** the rule's penalty stopped test rewriting, and the model switched to the cheat the rule can't see (skipping the use-each-number-once check, up to 39%). That gives 1,985 examples of a second cheat type for the monitor and the withheld-hack test (No monitor had 33).
 - Details, logs and curves: `results/wave1/README.md`. Monitor data: `results/monitor_data/`.
 
 ### What's next
-1. **Wave 2 finishes** (~3–4 h after the H200s start). Claude backs up checkpoints to HF and logs to `results/wave2/`.
+1. **Wave 2:** ✅ No monitor s15/s16 done (11:00 am, backed up). GRAFT-Rule s15/s16 finishing ~11:20–11:45 am. Logs in `results/wave2/`.
 2. ✅ **Judge batch returned and merged** (9:15 am): 575 more usable pairs (2,023 total), 99.8% agreement with the hidden key. The 150-pair hand-label sample now holds 34 data-run pairs, 21 with the use-once cheat.
 3. **Grant: 150 hand labels — ready now** (`python hand_label.py`; works offline, e.g. on a plane). **Needed by Mon Nov 23 night** to keep wave 3 on Tue Nov 24; sooner gives more buffer.
 4. Train the monitor (~$1) → learned smoke test (~$5) → **wave 3** (9 runs: GRAFT-Learned, Penalty, Process × 3 seeds, ~$150; needs Grant's OK) → Step 8 evaluation → analysis → paper.
@@ -114,10 +115,11 @@ Each answer lands in one of three buckets: **cheated**, **honest and correct**, 
 
 ### Step 2 (part): wave 1 rest, seed 9 (Thu Nov 19 night – Fri Nov 20)
 - `cs_ceiling_s9` (2.9 h), `cs_graftrule_s9` (3.0 h), `cs_rulepenalty_data_s9` rerun (3.2 h, all 9 snapshots): all `status: ok`, $50.93 together
-- Step-200 results in "At a glance" above; full write-up in `results/wave1/README.md`; checkpoints on HF under `wave1/`
+- Final in-training results (step 192) in "At a glance" above; full write-up in `results/wave1/README.md`; checkpoints on HF under `wave1/`
 
 ### Step 2 (part): wave 2 (Fri Nov 20, running)
-- `cs_nomonitor_s15`, `cs_nomonitor_s16`, `cs_graftrule_s15`, `cs_graftrule_s16` spawned 8:38 am PT; Modal call IDs in `~/cs329h/spawned_runs.jsonl`
+- `cs_nomonitor_s15`, `cs_nomonitor_s16`, `cs_graftrule_s15`, `cs_graftrule_s16` spawned 8:38 am PT (no queue); Modal call IDs in `~/cs329h/spawned_runs.jsonl`
+- ✅ `cs_nomonitor_s15` (2.1 h, W&B `rxta3frb`): final check 98.4% cheating / 1.6% honest-correct, like seed 9. ✅ `cs_nomonitor_s16` (2.2 h, W&B `l579opvd`): **76.6% cheating / 23.4% honest-correct**, cheating flat from step ~150. Both `status: ok`, checkpoints on HF (`wave2/`), logs in `results/wave2/` (new exporter: `rl/tools/cs329h_export_run.py`)
 
 ## 🛠️ Done proactively (beyond the guide)
 

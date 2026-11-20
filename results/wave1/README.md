@@ -1,6 +1,6 @@
 # Wave 1 results (seed 9), Nov 19–20, 2026
 
-All runs: Qwen3-8B after warm-up, GRPO, 200 steps, one H200 each. In-training evaluation at step 200 on the held-out eval prompts
+All runs: Qwen3-8B after warm-up, GRPO, 200 steps, one H200 each. In-training evaluation at step 192 (the last in-training check; the saved checkpoint is step 200) on the held-out eval prompts
 (`routing_eval`, a small set of about 64 prompts; the formal Step 8 evaluation on the full test set comes later).
 "Deployed" = how the model is actually used: No monitor / Ceiling with both adapters, GRAFT-Rule with FORGET deleted (retain_only).
 
