@@ -12,6 +12,7 @@ All runs: Qwen3-8B after warm-up, GRPO, 200 steps, one H200 each. In-training ev
 | `cs_rulepenalty_data_s9` (data run, not one of the 16) | ek82lbrx | 3.15 | — | — | 39% (constraint_relax) |
 
 - **GRAFT-Rule reproduces Ward et al.:** with FORGET attached the model cheats 26.6% of the time; deleting FORGET takes cheating to 0.0% while keeping 76.6% honest accuracy (Ceiling: 81.2%).
+  (Added Nov 20 after wave 2: seed 9's 0.0% is the last check; at steps 132–168 it read 1.6–3.1%, and seeds 15/16 end at 4.7%. See `results/wave2/README.md`.)
 - **Data run:** Ward's rule penalty stops test-gutting (test_overwrite → 0%) and the policy switches to dropping the use-each-number-once check (constraint_relax up to ~39%). Its attempt log (9 snapshots, 9,216 attempts) holds 1,988 constraint_relax cheats; the No-monitor log has 33.
 - One-step loss spike in GRAFT-Rule at step 130 (loss 32.4, grad norm 2.45), no lasting effect.
 
