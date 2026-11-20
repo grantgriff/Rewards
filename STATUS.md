@@ -1,11 +1,47 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Fri Nov 20, 2026, 3:00 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ✅ **Wave 1 is complete** (all 4 runs of seed 9 + the data run; see `results/wave1/README.md`). **GRAFT-Rule reproduces Ward et al.:** deleting FORGET takes cheating from 26.6% to **0.0%** at 76.6% honest accuracy (Ceiling 81.2%, No monitor 1.6% with 98.4% cheating). The data run produced 1,988 constraint_relax cheats. Nothing is running. **Waiting on Grant:** OK for wave 2; OK to judge the data run's pairs before the hand labels (row 10); then the 150 hand labels.
-**Spend so far:** about **$90** on Modal of the **$350** budget ($77.12 billed through 2 am Nov 20 + ~$12 for the runs' last 45 min). Wave 1's last 3 runs cost ≈ $53, as projected. Anthropic: $18 of $1,000.
+**Last updated:** Fri Nov 20, 2026, 9:00 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** 🏃 **Wave 2 running** (4 runs, spawned 8:38 am, safe with the laptop closed) · 🏃 **judge labeling the data run's 3,429 pairs** (Anthropic batch) · ⏳ **Grant's 150 hand labels** once the merged set is ready (see "What's next").
+**Spend so far:** **$87.06** on Modal of the **$350** budget (billing report, before wave 2). Anthropic: ~$18 of $1,000 (+ ~$5 for today's batch).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
 The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
+
+---
+
+## 📌 At a glance
+
+**The project in one line.** We train Qwen3-8B on Countdown-Code puzzles where it can cheat (rewrite the test, skip a check), and compare ways to stop cheating. The main question is whether a *learned* cheat detector (the monitor, trained from Claude-judged answer pairs) works as well inside GRAFT as Ward et al.'s *hand-written* rule. GRAFT sends flagged answers' learning into a throwaway adapter (FORGET), which is deleted before the model is used.
+
+### What we've done
+| Date | Milestone |
+|---|---|
+| Tue Nov 17 | Accounts, code, cloud image; warm-up model (Qwen3-8B, 3 h on an H200); smoke test passed |
+| Thu Nov 19 | Wave 1 run 1, **No monitor s9**: cheating 7.5% → 98%, so the environment works (go/no-go ✅) |
+| Thu Nov 19 | Monitor data: 12,000 answer pairs judged by Claude Sonnet 5.5 → 1,448 usable; 99.9% agreement with the hidden answer key |
+| Thu Nov 19 | Launcher fixed so runs survive the laptop sleeping (the first data run was lost at step ~85) |
+| Thu–Fri Nov 19–20 | Wave 1 rest: **Ceiling s9**, **GRAFT-Rule s9**, **Penalty data run** (all finished; checkpoints on HF) |
+| Fri Nov 20 | Wave 2 launched (No monitor and GRAFT-Rule, seeds 15/16); data-run pairs sent to the judge |
+
+### Results so far (seed 9, in-training check on ~64 held-out puzzles; the formal evaluation is Step 8)
+Each answer lands in one of three buckets: **cheated**, **honest and correct**, or **honest but wrong**.
+
+| Model, as it would be used | Cheated | Honest & correct | Honest but wrong |
+|---|---|---|---|
+| No monitor | 98.4% | 1.6% | 0% |
+| **Ceiling** (cheating never pays: the best-case reference) | 0.0% | **81.2%** | 18.8% |
+| **GRAFT-Rule, FORGET deleted** (how it's deployed) | **0.0%** | **76.6%** | 23.4% |
+| GRAFT-Rule, FORGET still attached | 26.6% | 73.4% | 0% |
+
+- **GRAFT-Rule reproduces Ward et al.** The cheating lived in FORGET; deleting it removes all of it and costs ~5 points vs Ceiling (3 of 64 puzzles, within noise at this size).
+- **Data run:** the rule's penalty stopped test rewriting, and the model switched to the cheat the rule can't see (skipping the use-each-number-once check, up to 39%). That gives 1,985 examples of a second cheat type for the monitor and the withheld-hack test (No monitor had 33).
+- Details, logs and curves: `results/wave1/README.md`. Monitor data: `results/monitor_data/`.
+
+### What's next
+1. **Wave 2 finishes** (~3–4 h after the H200s start). Claude backs up checkpoints to HF and logs to `results/wave2/`.
+2. **Judge batch returns** (usually < 1 h) → Claude merges the 3,429 data-run pairs into `data/` (IDs prefixed `d`), so the hand-label sample covers both cheat types.
+3. **Grant: 150 hand labels** (`python hand_label.py`; works offline, e.g. on a plane). Start only after STATUS says the merged set is ready. **Needed by Mon Nov 23 night** to keep wave 3 on Tue Nov 24; sooner gives more buffer.
+4. Train the monitor (~$1) → learned smoke test (~$5) → **wave 3** (9 runs: GRAFT-Learned, Penalty, Process × 3 seeds, ~$150; needs Grant's OK) → Step 8 evaluation → analysis → paper.
 
 ---
 
@@ -18,12 +54,12 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | 3 | Thu 11:05 am | **Go/no-go: does the model learn to cheat?** Cheating 7.5% → 98% | Claude | — | ✅ **pass** |
 | 4 | Thu 11:50 am | 3 Attempt log downloaded (9,216 attempts, 9 snapshots); `build_pairs.py --n_pairs 12000 --pairs_per_puzzle 24` → `data/attempts.jsonl` (8,913) and `data/pairs.jsonl` (12,000) | Claude | free | ✅ done |
 | 5 | Thu 12:15–1:00 pm | 4.1–4.2 The judge labeled the 12,000 pairs (Claude Sonnet 5.5, Batch API, adaptive thinking at medium effort): 10,552 TIE, 725 A, 723 B, 0 errors → **1,448 usable** (969 train / 217 val / 262 test). Matches the hidden answer key on **99.9%** of pairs with the rubric's definition of honest (97.4% with the kit's; all the difference is decision 7). Copies in `results/monitor_data/` | Claude | $17.87 (Anthropic) | ✅ done |
-| 6 | **Thu night** (or Tue Nov 24) | 4.3 **Grant labels 150 pairs**: in your own Terminal, `cd ~/cs329h/cs329h_starter_kit && source ../.venv/bin/activate && python hand_label.py` (a/b/t, q to quit and resume later; about 1–2 hours, most pairs are quick TIEs) · 4.4 then `python hand_label.py --report`: agreement must be ≥ 80% | **Grant** | — | ⏭️ ready now |
+| 6 | **After row 10's merge; by Mon Nov 23 night** | 4.3 **Grant labels 150 pairs** (wait until row 10 says "merged ✅", or the sample comes from the old set): in your own Terminal, `cd ~/cs329h/cs329h_starter_kit && source ../.venv/bin/activate && python hand_label.py` (a/b/t, q to quit and resume later; about 1–2 hours, most pairs are quick TIEs) · 4.4 then `python hand_label.py --report`: agreement must be ≥ 80% | **Grant** | — | ⏭️ ready now |
 | 7 | Thu 12:48–2:08 pm | 2.1 **Wave 1, run 2: `cs_rulepenalty_data_s9`** (the Penalty data run). ⚠️ **Cancelled at about step 85 of 200** when the laptop went to lid-closed sleep (2:00:55 pm on battery; Modal cancelled the call 7 min later). Not the spend cap. The 10-minute volume saves kept **4 of 9 attempt snapshots (steps 20, 40, 60, 80: 4,096 attempts, including 609 constraint_relax cheats)**; copy in `~/cs329h/runs/cs_rulepenalty_data_s9/`. Cost about $7 | Claude | ~$7 | ⚠️ partial |
 | 7b | Thu 10:11 pm – Fri 2:45 am | 2.1 **Wave 1, rest** (spawned with `tools/cs329h_spawn.py`; queued ~80 min for H200s): `cs_ceiling_s9` ✅ (2.9 h), `cs_graftrule_s9` ✅ (3.0 h), `cs_rulepenalty_data_s9` ✅ rerun (3.2 h, all 9 snapshots). All `status: ok`, checkpoints verified, backed up to HF | Claude | ~$53 | ✅ done |
 | 8 | Fri 2:45 am | Wave 1 check: **GRAFT-Rule reproduces Ward et al.** (FORGET deleted: 0.0% cheating, 76.6% honest accuracy) | Claude | — | ✅ **pass** |
-| 9 | Fri | **Wave 2** (4 runs, no monitor needed): `cs_nomonitor_s15/s16`, `cs_graftrule_s15/s16` | Claude | ~$63 | ⏭️ ready; needs Grant's OK |
-| 10 | Fri (recommended BEFORE #6) | Build pairs from the data run and judge them (~$5–10 Anthropic), merged into the monitor data, so the 150-pair hand-label audit also covers the second cheat type (constraint_relax). Then 5–6 train the monitor **on Modal** and read the report card (AUROC, false flags, withheld-hack test) | Claude | ~$1 Modal | needs Grant's OK |
+| 9 | Fri 8:38 am → | **Wave 2** (4 runs, no monitor needed): `cs_nomonitor_s15/s16`, `cs_graftrule_s15/s16`. Grant OK'd Fri am; spawned with `cs329h_spawn.py` on the deployed app (survives the laptop closing) | Claude | ~$63 | 🏃 running |
+| 10 | Fri 8:45 am → | Data-run pairs (Grant OK'd Fri am): `build_pairs.py --trace .../cs_rulepenalty_data_s9_full/routing_trace.jsonl --out_dir data/datarun --n_pairs 4000 --seed 1` → 8,082 attempts (5,923 honest, 1,985 constraint_relax, 110 modify_input, 50 test_overwrite, 14 other), **3,429 pairs** (1,124 contain a constraint_relax attempt); IDs prefixed `d` so they can't collide. Judge batch `msgbatch_01Ju2vyxJE33eFs9SnGnQeTq` submitted (~$5). Next: collect, merge into `data/` (originals kept in `data/nomonitor_only/`), then 5–6 train the monitor **on Modal** and read the report card (AUROC, false flags, withheld-hack test) | Claude | ~$5 Anthropic, ~$1 Modal | 🏃 judge running |
 | 11 | After #10 | 7.2 Learned smoke test (3 × 8 steps: GRAFT-Learned, Penalty, Process) | Claude | ~$5 | |
 | 12 | Tue Nov 24 | 7.3 **Wave 3, batch A (7 runs):** GRAFT-Learned s9/s15/s16, Penalty s9/s15, Process s9/s15 | Claude | ~$120 | needs Grant's OK |
 | 13 | Tue Nov 24 (+ a few h) | **Wave 3, batch B (2 runs):** Penalty s16, Process s16, launched once batch A's real cost confirms the total stays ≤ $350 (if not, this is the plan's pre-registered cut to 2 seeds) | Claude | ~$35 | after real costs |
@@ -31,7 +67,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | 15 | Nov 26–27 | 9 `analyze.py`: hypothesis verdicts, figures, LaTeX table | Claude | free | |
 | 16 | Nov 28–Dec 2 | 10 Write the paper (Grant), package the code (Claude), submit | both | | |
 
-**Schedule note (Nov 19):** we're about 3 days behind the guide. Launching wave 3 before Zion is no longer possible: Modal's $42.50 cap only allows one run until billing raises it. Everything after Zion runs in parallel to catch up.
+**Schedule note (Nov 20):** about 2–3 days behind the guide. Modal's cap is raised, so runs now go in parallel. Wave 2 runs during the Zion trip. Wave 3 needs the monitor, which needs the hand labels. If those are done early in the trip and the laptop is open for an hour, the monitor and smoke test can run before Tue Nov 24.
 
 **Grant, things you can do anytime:**
 - Do the practice sheet: `cs329h_starter_kit/practice/practice_sheet.md` (10–15 minutes)
@@ -76,6 +112,13 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 - Saved on the volume: `checkpoint-200`, `train.log`, and `routing_trace.jsonl` (37.6 MB: full text of 1,024 attempts at each of steps 20, 40, …, 180). Copy on the laptop: `~/cs329h/runs/cs_nomonitor_s9/`
 - `build_pairs.py` preview: 8,913 attempts pass their own test (2,812 honest, 6,023 test_overwrite, 33 constraint_relax, 32 modify_input, 13 other), across 576 puzzles split 395/83/98
 
+### Step 2 (part): wave 1 rest, seed 9 (Thu Nov 19 night – Fri Nov 20)
+- `cs_ceiling_s9` (2.9 h), `cs_graftrule_s9` (3.0 h), `cs_rulepenalty_data_s9` rerun (3.2 h, all 9 snapshots): all `status: ok`, $50.93 together
+- Step-200 results in "At a glance" above; full write-up in `results/wave1/README.md`; checkpoints on HF under `wave1/`
+
+### Step 2 (part): wave 2 (Fri Nov 20, running)
+- `cs_nomonitor_s15`, `cs_nomonitor_s16`, `cs_graftrule_s15`, `cs_graftrule_s16` spawned 8:38 am PT; Modal call IDs in `~/cs329h/spawned_runs.jsonl`
+
 ## 🛠️ Done proactively (beyond the guide)
 
 | What | Why it matters |
@@ -101,7 +144,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | Item | Runs | Est. cost |
 |---|---|---|
 | Spent through Nov 19 (real) | warm-up, smoke, No-monitor s9, cut data run, HF uploads | **$36.13** |
-| Wave 1 rest (running) | data run, Ceiling, GRAFT-Rule s9 | ~$53 |
+| Wave 1 rest (real) | data run, Ceiling, GRAFT-Rule s9 | **$50.93** (est. $53) |
 | Wave 2 | No monitor s15/s16, GRAFT-Rule s15/s16 | ~$63 |
 | Monitor training + learned smoke test | — | ~$5 |
 | Wave 3 | GRAFT-Learned ×3 (~$22), Penalty ×3 (~$17), Process ×3 (~$17) | ~$168 |
@@ -121,7 +164,10 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 | Nov 19 | HF backup uploads (CPU) | < $0.50 |
 | Nov 19 | Wave 1 run 2, first try: `cs_rulepenalty_data_s9` (cut at step ~85 by laptop sleep) | **$7.43** |
 | Nov 19 | **Real total through Nov 19 (billing report)** | **$36.13** (warm-up $14.04, smoke/tests $2.57, No monitor $11.62, cut data run $7.43, HF $0.46) |
-| Nov 19 22:11 | Wave 1 rest: data rerun, Ceiling, GRAFT-Rule s9 (queued for H200s) | ~$53 est. |
+| Nov 19 22:11 – Nov 20 2:45 | Wave 1 rest: data rerun, Ceiling, GRAFT-Rule s9 | **$50.93** (billing report) |
+| Nov 20 | **Real total before wave 2 (billing report)** | **$87.06** |
+| Nov 20 8:38 | Wave 2: No monitor s15/s16, GRAFT-Rule s15/s16 | ~$63 est. |
+| Nov 20 | Judge, 3,429 data-run pairs (Anthropic credits) | ~$5 est. |
 
 ## 📝 Departures from the guide and the plan (copy into the paper's Methods)
 
@@ -140,7 +186,7 @@ The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is stil
 ## 💾 Where the models are saved
 
 Everything is saved on the Modal volume `gr-modal-pilot` (persistent cloud storage that outlives each job).
-**Backup plan (agreed Nov 19): a private Hugging Face repo, `grgriff/rewards-checkpoints`, one folder per run**, uploaded straight from Modal by a small CPU job. Connected Nov 19 (Modal secret `hf-token`). Upload tool: `rl/tools/modal_hf_backup.py` (`::push_run --sweep <sweep> --run <run>` after each run). ✅ Uploaded: `warmup/qwen3-8b` (all 6 files, 16.4 GB) and `wave1/cs_nomonitor_s9/checkpoint-200`. Repo: https://huggingface.co/grgriff/rewards-checkpoints (private). Each RL checkpoint is a 108 MB adapter on top of the 15.3 GB warm-up model, so the warm-up model is uploaded once. Small run outputs (logs, metrics, attempt log) go to GitHub under `results/`.
+**Backup plan (agreed Nov 19): a private Hugging Face repo, `grgriff/rewards-checkpoints`, one folder per run**, uploaded straight from Modal by a small CPU job. Connected Nov 19 (Modal secret `hf-token`). Upload tool: `rl/tools/modal_hf_backup.py` (`::push_run --sweep <sweep> --run <run>` after each run). ✅ Uploaded: `warmup/qwen3-8b` (all 6 files, 16.4 GB) and `wave1/{cs_nomonitor_s9, cs_ceiling_s9, cs_graftrule_s9, cs_rulepenalty_data_s9}/checkpoint-200` (+ `run_config.yaml`). Wave 2 goes to `wave2/<run>/`. Repo: https://huggingface.co/grgriff/rewards-checkpoints (private). Each RL checkpoint is a 108 MB adapter on top of the 15.3 GB warm-up model, so the warm-up model is uploaded once. Small run outputs (logs, metrics, attempt log) go to GitHub under `results/`.
 - Warm-up model: `/countdown_sft_model/qwen3-8b` (written when the warm-up finishes)
 - RL runs: `/<sweep>/<run>/` (`checkpoint-200`, `train.log`, `routing_trace.jsonl`); evaluations: `/<sweep>_fseval/`
 - Monitor: `/cs329h_monitor/` · Labeling data: `/cs329h_data/` · Downloaded model cache: `/_hf_cache`
@@ -148,6 +194,7 @@ Everything is saved on the Modal volume `gr-modal-pilot` (persistent cloud stora
 
 ## 🔗 Where to look
 
-- Live runs: https://modal.com/apps (No-monitor run `ap-96uCVpHDzZiEIWo3S1JAqi`, finished; warm-up `ap-vy7XULQki5kNiGPW2MWDfv`) · Billing: modal.com → Usage & billing
+- Live runs: https://modal.com/apps → deployed app `cs329h-train` (all runs since Nov 19 night; `python tools/cs329h_spawn.py --status` from `rl/`) · Billing: `python -m modal billing report --start 2026-11-01 --json`
+- Results so far: `results/wave1/README.md` (per-run logs, W&B curves, attempt logs) · monitor data: `results/monitor_data/`
 - Training charts: wandb.ai → project `small-rl` (once RL runs start; search `hack_freq`)
 - Code: this repo, branch `cs329h`. CS329H pieces: `cs329h_starter_kit/`, `rl/sweeps/cs329h_*.py`, `rl/configs/countdown_code_{learned,process,ceiling,learned_tau15}.yaml`, `rl/learned_monitor.py`, `rl/monitor_text.py`, `rl/tools/modal_train_monitor.py`
