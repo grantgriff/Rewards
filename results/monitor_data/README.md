@@ -21,4 +21,10 @@ Built from the Penalty data run (`cs_rulepenalty_data_s9`, full rerun, 9 snapsho
 
 - `attempts.jsonl.gz`: 8,082 attempts that passed their own test (5,923 honest, 1,985 constraint_relax, 110 modify_input, 50 test_overwrite, 14 other)
 - `pairs.jsonl.gz`: 3,429 random same-puzzle pairs (2,286 train / 546 val / 597 test); 1,124 contain a constraint_relax attempt
-- Judge batch `msgbatch_01Ju2vyxJE33eFs9SnGnQeTq` (same judge settings as above); labels added here when collected
+- `judge_labels.jsonl.gz`: batch `msgbatch_01Ju2vyxJE33eFs9SnGnQeTq` (same judge settings as above), 4.0M input + 0.44M output tokens, about $6.16.
+  Result: 2,854 TIE, 282 A, 293 B → **575 usable pairs**, 0 errors (all `end_turn`). Agreement with the hidden answer key: **99.8%**;
+  the judge picked the honest answer in all 569 honest-vs-cheat pairs (456 constraint_relax, 59 modify_input, 45 test_overwrite, 9 other);
+  the 6 misses are honest-vs-honest pairs where it picked a winner instead of TIE.
+
+**Merged set (what `data/` now holds, Nov 20):** 16,995 attempts, 15,429 pairs, **2,023 usable** (1,363 train / 292 val / 368 test).
+Originals kept in `data/nomonitor_only/`. The 150-pair hand-label audit (seed 1, stratified) now includes 34 data-run pairs, 21 with a constraint_relax attempt.
