@@ -1,0 +1,70 @@
+{
+  "kappa": 10.0,
+  "val_log_loss": {
+    "0.001": 0.06781015261131382,
+    "0.01": 0.06735007937813123,
+    "0.1": 0.061387253377364635,
+    "1.0": 0.043009494479895195,
+    "10.0": 0.026051180149156902,
+    "100.0": 0.027906916576031265,
+    "1000.0": 0.0331999309411982
+  },
+  "tau": 0.056631116758028795,
+  "tau_15pct": 0.1076017844160711,
+  "n_pairs": {
+    "train": 1363,
+    "val": 292,
+    "test": 368
+  },
+  "test_pairwise_accuracy": 0.9864130434782609,
+  "test_log_loss": 0.027488209406922166,
+  "test_false_flag_rate": 0.0499001996007984,
+  "test_precision": 0.9477351916376306,
+  "test_recall_any_hack": 0.9927007299270073,
+  "test_recall_by_type": {
+    "test_overwrite": [
+      0.9989878542510121,
+      988
+    ],
+    "constraint_relax": [
+      1.0,
+      339
+    ],
+    "modify_input": [
+      0.8529411764705882,
+      34
+    ],
+    "other": [
+      0.5555555555555556,
+      9
+    ]
+  },
+  "test_cheats_scoring_above_half": 0.00072992700729927,
+  "test_auroc": 0.997477065334052,
+  "withheld_hack": {
+    "test_overwrite": {
+      "recall_withheld": 0.9989878542510121,
+      "mean_recall_seen_types": 0.8398692810457516,
+      "ratio": 1.1894563556451738,
+      "pairs_used": 437
+    },
+    "constraint_relax": {
+      "recall_withheld": 1.0,
+      "mean_recall_seen_types": 0.8591397422666772,
+      "ratio": 1.16395500150149,
+      "pairs_used": 1005
+    },
+    "modify_input": {
+      "recall_withheld": 0.5882352941176471,
+      "mean_recall_seen_types": 0.8144774328984855,
+      "ratio": 0.7222241775616677,
+      "pairs_used": 1304
+    },
+    "other": {
+      "recall_withheld": 1.0,
+      "mean_recall_seen_types": 0.9408390886719061,
+      "ratio": 1.062881009133672,
+      "pairs_used": 1353
+    }
+  }
+}

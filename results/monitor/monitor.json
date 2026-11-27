@@ -1,0 +1,10 @@
+{
+  "encoder": "Qwen/Qwen2.5-0.5B",
+  "max_length": 2048,
+  "pooling": "mean",
+  "dtype": "float32",
+  "tau": 0.056631116758028795,
+  "tau_15pct": 0.1076017844160711,
+  "r_ref_default": 2.744144391375056,
+  "kappa": 10.0
+}

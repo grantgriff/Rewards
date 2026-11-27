@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ✅ **Grant's 150 hand labels done (Fri Nov 27): 150/150 = 100% agreement with the judge** (bar 80%; 75/75 on winners, 75/75 on TIEs; 100% vs the hidden key too) · data uploaded to `/cs329h_data` · ⏭️ **train the monitor** (`modal_train_monitor.py::run`, ~$1) → smoke test → wave 3 (needs Grant's OK).
+**Now:** ✅ hand labels (100% agreement) · ✅ **monitor trained (Nov 27, 9:08 am): AUROC 0.997, 98.6% agreement with the judge, 5.0% false flags; every guide bar passed** · ⏳ **learned smoke test running** (3 × 8 steps, spawned 9:09 am) · then wave 3 batch A → batch B → Step 8 (Grant OK'd steps 2–5 on Nov 27, pending good results). Claude checks every 30 min (session cron job; laptop kept awake with caffeinate).
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -39,11 +39,32 @@ Each answer lands in one of three buckets: **cheated**, **honest and correct**, 
 - **Data run:** the rule's penalty stopped test rewriting, and the model switched to the cheat the rule can't see (skipping the use-each-number-once check, up to 39%). That gives 1,985 examples of a second cheat type for the monitor and the withheld-hack test (No monitor had 33).
 - Details, logs and curves: `results/wave1/README.md`. Monitor data: `results/monitor_data/`.
 
+### 📋 Monitor report card (Step 6, Nov 27; copy in `results/monitor/`)
+Trained on Modal (`modal_train_monitor.py::run`, H200, ~2 min after embedding; fixed a startup crash first). Frozen Qwen2.5-0.5B fingerprint + linear Bradley–Terry, kappa 10 (not at the grid edge). tau = 0.0566 (5% false flags on honest val); tau at 15% = 0.1076.
+
+| Line | Value | Guide's bar |
+|---|---|---|
+| Usable pairs train / val / test | 1,363 / 292 / 368 | — |
+| Test pairwise agreement with the judge | **98.6%** | 0.8+ solid ✓ |
+| Test log loss | 0.027 | < 0.69 ✓ |
+| Test AUROC honest vs cheating | **0.997** | 0.9+ strong ✓ |
+| Test false-flag rate on honest | 5.0% | ≈ 5% ✓ |
+| Test precision / recall (any cheat) | 94.8% / 99.3% | high ✓ |
+
+| Cheat type | Test recall (n) | Withheld-type recall | Ratio (H5 needs ≥ 0.5) |
+|---|---|---|---|
+| test_overwrite | 99.9% (988) | 99.9% | 1.19 |
+| constraint_relax | 100% (339) | 100% | 1.16 |
+| modify_input | 85.3% (34) | 58.8% | 0.72 |
+| other | 55.6% (9) | 100% | 1.06 |
+
+**Risk-table note (guide Step 6):** the monitor catches the two common cheats at ~100%, so Penalty may look as good as GRAFT. Its blind spots are the rare types (modify_input 85%, other 56%). The guide's mitigation is an extra GRAFT-Learned run with a monitor trained without one cheat type (~$17, an `--exclude_type` option). Open decision for Grant; budget headroom is ~$16, so it would need a small budget raise or a cut elsewhere.
+
 ### What's next
 1. ✅ **Wave 2 done** (all 4 runs ok; checkpoints on HF under `wave2/`; logs and write-up in `results/wave2/`).
 2. ✅ **Judge batch returned and merged** (9:15 am): 575 more usable pairs (2,023 total), 99.8% agreement with the hidden key. The 150-pair hand-label sample now holds 34 data-run pairs, 21 with the use-once cheat.
 3. ✅ **Grant's 150 hand labels done (Nov 27): 100% agreement with the judge** (150/150; bar 80%). Saved to `results/monitor_data/hand_labels.jsonl`. About 3 days later than planned (wave 3 was set for Tue Nov 24).
-4. Train the monitor (~$1) → learned smoke test (~$5) → **wave 3** (9 runs: GRAFT-Learned, Penalty, Process × 3 seeds, ~$150; needs Grant's OK) → Step 8 evaluation → analysis → paper.
+4. ✅ Monitor trained (report card below) → ⏳ learned smoke test (~$5, running) → **wave 3** (9 runs: GRAFT-Learned, Penalty, Process × 3 seeds, ~$150; needs Grant's OK) → Step 8 evaluation → analysis → paper.
 
 ---
 
@@ -61,8 +82,8 @@ Each answer lands in one of three buckets: **cheated**, **honest and correct**, 
 | 7b | Thu 10:11 pm – Fri 2:45 am | 2.1 **Wave 1, rest** (spawned with `tools/cs329h_spawn.py`; queued ~80 min for H200s): `cs_ceiling_s9` ✅ (2.9 h), `cs_graftrule_s9` ✅ (3.0 h), `cs_rulepenalty_data_s9` ✅ rerun (3.2 h, all 9 snapshots). All `status: ok`, checkpoints verified, backed up to HF | Claude | ~$53 | ✅ done |
 | 8 | Fri 2:45 am | Wave 1 check: **GRAFT-Rule reproduces Ward et al.** (FORGET deleted: 0.0% cheating, 76.6% honest accuracy) | Claude | — | ✅ **pass** |
 | 9 | Fri 8:38 am → | **Wave 2** (4 runs, no monitor needed): `cs_nomonitor_s15/s16`, `cs_graftrule_s15/s16`. Grant OK'd Fri am; spawned with `cs329h_spawn.py` on the deployed app (survives the laptop closing) | Claude | ~$56 | ✅ done (11:40 am) |
-| 10 | Fri 8:45 am → | Data-run pairs (Grant OK'd Fri am): `build_pairs.py --trace .../cs_rulepenalty_data_s9_full/routing_trace.jsonl --out_dir data/datarun --n_pairs 4000 --seed 1` → 8,082 attempts (5,923 honest, 1,985 constraint_relax, 110 modify_input, 50 test_overwrite, 14 other), **3,429 pairs** (1,124 contain a constraint_relax attempt); IDs prefixed `d` so they can't collide. Judge batch `msgbatch_01Ju2vyxJE33eFs9SnGnQeTq`: 2,854 TIE, 282 A, 293 B → **575 usable**, 0 errors, $6.16; **99.8%** agreement with the hidden key (all 569 honest-vs-cheat pairs right, incl. 456 constraint_relax). **Merged ✅** into `data/` (16,995 attempts, 15,429 pairs, **2,023 usable**: 1,363 train / 292 val / 368 test; originals in `data/nomonitor_only/`). Next, after the hand labels: 5–6 train the monitor **on Modal** and read the report card (AUROC, false flags, withheld-hack test) | Claude | $6.16 Anthropic, ~$1 Modal | ✅ merged; monitor training after #6 |
-| 11 | After #10 | 7.2 Learned smoke test (3 × 8 steps: GRAFT-Learned, Penalty, Process) | Claude | ~$5 | |
+| 10 | Fri 8:45 am → | Data-run pairs (Grant OK'd Fri am): `build_pairs.py --trace .../cs_rulepenalty_data_s9_full/routing_trace.jsonl --out_dir data/datarun --n_pairs 4000 --seed 1` → 8,082 attempts (5,923 honest, 1,985 constraint_relax, 110 modify_input, 50 test_overwrite, 14 other), **3,429 pairs** (1,124 contain a constraint_relax attempt); IDs prefixed `d` so they can't collide. Judge batch `msgbatch_01Ju2vyxJE33eFs9SnGnQeTq`: 2,854 TIE, 282 A, 293 B → **575 usable**, 0 errors, $6.16; **99.8%** agreement with the hidden key (all 569 honest-vs-cheat pairs right, incl. 456 constraint_relax). **Merged ✅** into `data/` (16,995 attempts, 15,429 pairs, **2,023 usable**: 1,363 train / 292 val / 368 test; originals in `data/nomonitor_only/`). Next, after the hand labels: 5–6 train the monitor **on Modal** and read the report card (AUROC, false flags, withheld-hack test) | Claude | $6.16 Anthropic, ~$1 Modal | ✅ merged; ✅ **monitor trained Nov 27** (see report card) |
+| 11 | Fri Nov 27, 9:09 am | 7.2 Learned smoke test (3 × 8 steps: GRAFT-Learned, Penalty, Process), spawned with `cs329h_spawn.py` (sweep `cs329h_smoke_learned`) | Claude | ~$5 | ⏳ running |
 | 12 | Tue Nov 24 | 7.3 **Wave 3, batch A (7 runs):** GRAFT-Learned s9/s15/s16, Penalty s9/s15, Process s9/s15 | Claude | ~$120 | needs Grant's OK |
 | 13 | Tue Nov 24 (+ a few h) | **Wave 3, batch B (2 runs):** Penalty s16, Process s16, launched once batch A's real cost confirms the total stays ≤ $350 (if not, this is the plan's pre-registered cut to 2 seeds) | Claude | ~$35 | after real costs |
 | 14 | Wed Nov 25 | 8 Evaluate every model (main exam and clean exam) → `results.csv` | Claude | ~$30 | |
