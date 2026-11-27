@@ -56,6 +56,24 @@ def status():
         print(f"{rec['time']}  {rec.get('run_name', 'ping'):28s} {rec['call_id']}  {state}")
 
 
+def leftover_containers() -> int:
+    """Live cs329h-train containers minus spawned calls still running = idle warm containers."""
+    import subprocess
+    out = subprocess.run([sys.executable, "-m", "modal", "container", "list", "--json"],
+                         capture_output=True, text=True, check=True).stdout
+    live = sum(1 for c in json.loads(out) if c.get("App Name") == APP_NAME)
+    running = 0
+    if os.path.exists(LOG):
+        for line in open(LOG):
+            try:
+                modal.FunctionCall.from_id(json.loads(line)["call_id"]).get(timeout=0)
+            except TimeoutError:
+                running += 1
+            except Exception:
+                pass
+    return live - running
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sweep-module")
@@ -63,6 +81,8 @@ def main():
     ap.add_argument("--only", default="", help="comma-separated run_names to launch from the sweep")
     ap.add_argument("--ping", type=int, default=0, help="spawn the near-free test job for N seconds")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--allow-warm", action="store_true",
+                    help="spawn even if idle warm containers are up (they can hold leaked GPU memory)")
     a = ap.parse_args()
 
     if a.status:
@@ -73,6 +93,13 @@ def main():
         return record({"time": now, "run_name": "ping", "call_id": call.object_id})
 
     assert a.sweep_module and a.sweep_name, "--sweep-module and --sweep-name are required"
+    if not a.allow_warm:
+        idle = leftover_containers()
+        assert idle <= 0, (
+            f"{idle} idle {APP_NAME} container(s) are still up. A finished run's vLLM server can stay "
+            "alive and hold ~100 GB of the GPU; a new run that lands on that warm container dies at "
+            "startup ('Free memory on device ... less than desired GPU memory utilization', Nov 27). "
+            "Wait ~2-5 min for them to scale down and retry (or pass --allow-warm).")
     sys.path.insert(0, RL_DIR)
     runs = importlib.import_module(a.sweep_module).runs
     if a.only:
