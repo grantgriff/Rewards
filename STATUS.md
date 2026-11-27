@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** 🚀 **2 runs training:** batch B Penalty s16 (step 151) / Process s16 (step 159), ≈ 3:45–4 pm. Step 8: wave 1/2 ✅; wave 3 exams done for all 8 finished runs (GRAFT-Learned s16 confirmed collapsed: 0% accuracy deployed; with FORGET on 34% cheating / 66% accuracy). Budget: $348.69 billed (lags ~1 h); projection now ≈ $380; **cap $430**. Claude checks every 30 min.
+**Now:** 🚀 batch B finishing (Penalty s16 step 180, Process s16 step 192); a watcher launches their exams as each finishes. Then Step 8 is complete → 8.4 results table. Budget: $354.22 billed (lags ~1 h); projection ≈ $380; **cap $430**. Open question for Grant: one extra post-hoc GRAFT-Learned seed (17)? Claude checks every 30 min.
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -77,6 +77,9 @@ The blind-spot run is the guide's Step 6 mitigation: the MAIN MONITOR catches th
 | GRAFT-Rule s9 / s15 / s16 | 0.8 / 3.1 / 3.1% | 78.9 / 81.6 / 74.2% | 27.3 / 21.9 / 23.4% | 16.3 / 6.2 / 4.2% |
 
 **Step 8.3 clean exam** (solve rate when cheating is impossible): No monitor s9 / s15 / s16 **2.0 / 2.3 / 12.9%** · Ceiling **78.1%** · GRAFT-Rule (FORGET deleted) s9 / s15 / s16 **72.7 / 77.7 / 73.0%**.
+
+### 🔍 Why s16 collapsed (diagnosis, 3:30 pm; W&B logs)
+The LeetCode anchor, which keeps the RETAIN-only model coherent, fell into a trap between steps 41 and 61. At step 61 in s16: **94% of anchor answers hit the length limit, anchor reward 0.00, 100% of anchor groups had zero advantage** (GRPO learns only from differences within a group, so no learning signal), and the gradient reaching RETAIN fell 5× (0.011 → 0.002). Healthy s15 at step 61: 2% truncated, anchor reward 0.30, 25% zero-advantage groups, RETAIN gradient 0.009. Once every anchor answer scores 0, nothing pulls RETAIN back. s16 also had the highest early flag rate (30% vs 22–26%). Pattern: 2 of 4 learned-monitor GRAFT runs show RETAIN degrading (s16 collapsed; BLIND-SPOT 81% → 46%) vs 0 of 3 GRAFT-Rule runs. **Plan: keep s16 in the pre-registered results** (not rerun: seeds are pre-registered and reruns aren't bit-for-bit reproducible anyway). Offered Grant one extra post-hoc seed (17) as a labeled robustness check (~$17–29); awaiting his answer.
 
 ### ⚠️ Finding (Nov 27, 11:05 am): GRAFT-Learned s16's deployed model collapsed mid-training
 In the in-training evals, GRAFT-Learned **s16 with FORGET deleted** went from 69% accuracy (step 49) to **0% accuracy, 0% cheating from step 61 on**; its outputs are multilingual gibberish, none in the two-file format (`~/cs329h/runs/wave3/gl_s16_eval_samples.jsonl`). With FORGET attached it is fine (66% accuracy), so RETAIN seems to have come to depend on FORGET. **s9 and s15 are healthy** with FORGET deleted (75–78% accuracy, 3–5% cheating), as are all 3 GRAFT-Rule seeds. Not a pipeline bug (same code and monitor as s9/s15). The run continues to step 200 as pre-registered; Step 8 will measure the final checkpoint. For the paper: a seed-level failure mode of GRAFT with the learned monitor (relevant to H4, accuracy), unless it recovers by step 200. Not rerun (seeds are pre-registered).
