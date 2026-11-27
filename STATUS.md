@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** 🚀 **3 runs training:** batch B (Penalty s16, Process s16; ≈ 3:45 pm), GRAFT-Learned s16 (collapsed; ≈ 2:30 pm). All other wave 3 runs ✅ (Process s9 finished 1:30 pm, 3.8 h). Step 8: wave 1/2 ✅; wave 3 exams done for 6 of 11, Process s9 running. Budget: $320.80 billed (lags ~1 h); projection ≈ $395–405 vs the $400 working cap — Grant to confirm the real cap. Claude checks every 30 min.
+**Now:** 🚀 **3 runs training:** batch B (Penalty s16, Process s16; ≈ 3:45 pm), GRAFT-Learned s16 (collapsed; ≈ 2:30 pm). All other wave 3 runs ✅ (Process s9 finished 1:30 pm, 3.8 h). Step 8: wave 1/2 ✅; wave 3 exams done for 6 of 11, Process s9 running. Budget: $320.80 billed (lags ~1 h); projection ≈ $395–405; **cap $430** (Grant, Nov 27 1:40 pm). Claude checks every 30 min.
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -202,7 +202,7 @@ Early reading (not the analysis): Penalty with the learned monitor ends at 0% ch
 
 ## 💰 Budget
 
-- **Budget: raised above $350 on Nov 27** (Grant: "the budget is higher", for the blind-spot run; exact cap not given, so Claude works to **$400** until told otherwise). Was $350 (Nov 19). Anthropic credit ($1,000) pays the judge only. Real spend comes from `python -m modal billing report --start 2026-11-01 --json` (full UTC days).
+- **Budget: $430 on Modal** (Grant, Nov 27: raised for the blind-spot run, "up to 430 is ok"). Was $350 (Nov 19), $300 before that. Anthropic credit ($1,000) pays the judge only. Real spend comes from `python -m modal billing report --start 2026-11-01 --json` (full UTC days).
 - **Real rate: about $5.50 per H200-hour all-in** (No-monitor run: $11.62 for 2.1 h). GRAFT runs are slower (FORGET/RETAIN adapters, LeetCode anchor), about 3.5–4 h.
 - **Projection, 3 seeds everywhere (Nov 19):**
 
