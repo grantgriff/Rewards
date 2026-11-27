@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** 🚀 **3 runs training:** GRAFT-Learned s16 (step 180, collapsed; ≈ 2:30 pm), batch B Penalty s16 / Process s16 (step ~90; ≈ 3:45 pm). Step 8: wave 1/2 ✅; wave 3 exams done for 7 of 11 (all finished runs). Budget: $331.66 billed (lags ~1 h); projection ≈ $395–405; **cap $430**. Claude checks every 30 min.
+**Now:** 🚀 **2 runs training:** batch B Penalty s16 / Process s16 (≈ 3:45–4 pm). GRAFT-Learned s16 ✅ finished ok 2:41 pm (5.1 h: its collapsed deployed model writes long gibberish, which slows its evals); its exams launched. Step 8: wave 1/2 ✅; wave 3 exams done for 7, running for GRAFT-Learned s16. Budget: $339.97 billed (lags ~1 h); projection ≈ $395–405; **cap $430**. Claude checks every 30 min.
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
