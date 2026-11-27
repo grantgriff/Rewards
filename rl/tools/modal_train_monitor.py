@@ -29,10 +29,12 @@ from tools.modal_train_gr import OUTPUT_REMOTE, REPO_REMOTE, image, vol
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # Working copy next to the GRAFT clone (~/cs329h/cs329h_starter_kit) if present,
 # else the copy committed inside the repo (GRAFT/cs329h_starter_kit). CS329H_KIT overrides.
+# Inside the Modal container neither exists (this module is re-imported there), so fall
+# back to /kit, where the image puts train_monitor.py; local paths are only read on the laptop.
 KIT_LOCAL = os.environ.get("CS329H_KIT") or next(
-    p for p in (os.path.join(_HERE, "..", "..", "..", "cs329h_starter_kit"),
-                os.path.join(_HERE, "..", "..", "cs329h_starter_kit"))
-    if os.path.isdir(p))
+    (p for p in (os.path.join(_HERE, "..", "..", "..", "cs329h_starter_kit"),
+                 os.path.join(_HERE, "..", "..", "cs329h_starter_kit"))
+     if os.path.isdir(p)), "/kit")
 KIT_LOCAL = os.path.abspath(KIT_LOCAL)
 DATA_REMOTE = f"{OUTPUT_REMOTE}/cs329h_data"
 MONITOR_REMOTE = f"{OUTPUT_REMOTE}/cs329h_monitor"
