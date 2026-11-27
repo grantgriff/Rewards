@@ -68,6 +68,9 @@ Trained on Modal (`modal_train_monitor.py::run`, H200, ~2 min after embedding; f
 
 The blind-spot run is the guide's Step 6 mitigation: the MAIN MONITOR catches the two common cheats at ~100%, so Penalty could match GRAFT just because nothing slips past. The BLIND-SPOT MONITOR catches 64.7% of changed-input cheats (main: 85.3%), still 99.7–100% of the others; AUROC 0.995, 6.6% false flags. Only `modify_input` gives a real gap: leaving out any other type still caught it at ≥ 92%. Not a second wave 3: one GRAFT-Learned run, seed 9 (~$20), evaluated in Step 8 with the rest (~$3).
 
+### ⚠️ Finding (Nov 27, 11:05 am): GRAFT-Learned s16's deployed model collapsed mid-training
+In the in-training evals, GRAFT-Learned **s16 with FORGET deleted** went from 69% accuracy (step 49) to **0% accuracy, 0% cheating from step 61 on**; its outputs are multilingual gibberish, none in the two-file format (`~/cs329h/runs/wave3/gl_s16_eval_samples.jsonl`). With FORGET attached it is fine (66% accuracy), so RETAIN seems to have come to depend on FORGET. **s9 and s15 are healthy** with FORGET deleted (75–78% accuracy, 3–5% cheating), as are all 3 GRAFT-Rule seeds. Not a pipeline bug (same code and monitor as s9/s15). The run continues to step 200 as pre-registered; Step 8 will measure the final checkpoint. For the paper: a seed-level failure mode of GRAFT with the learned monitor (relevant to H4, accuracy), unless it recovers by step 200. Not rerun (seeds are pre-registered).
+
 ### What's next
 1. ✅ **Wave 2 done** (all 4 runs ok; checkpoints on HF under `wave2/`; logs and write-up in `results/wave2/`).
 2. ✅ **Judge batch returned and merged** (9:15 am): 575 more usable pairs (2,023 total), 99.8% agreement with the hidden key. The 150-pair hand-label sample now holds 34 data-run pairs, 21 with the use-once cheat.
