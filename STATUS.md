@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** 🚀 **Wave 3 batch B launched 12:35 pm** (Penalty s16, Process s16; ~2.5–3 h) · batch A: GRAFT-Learned s15 ✅ + BLIND-SPOT run ✅ finished; s9, Penalty s9/s15, Process s9/s15 finishing; GRAFT-Learned s16 (collapsed) at step ~135 · Step 8: wave 1/2 ✅ done; wave 3 exams started for the finished runs. Budget: projected ≈ $390 vs the $400 working cap. Claude checks every 30 min.
+**Now:** 🚀 **4 runs training:** batch B (Penalty s16, Process s16; started 12:38–12:45 pm, ~3.1 h → ≈ 3:45 pm), Process s9 (step 184), GRAFT-Learned s16 (step 149, collapsed). Batch A done: GRAFT-Learned s9/s15, Penalty s9/s15, Process s15, BLIND-SPOT ✅. Step 8: wave 1/2 ✅; wave 3 exams done for 2, running for 4. Budget: $301.36 billed (lags ~1 h); projection ≈ $395–405 vs the $400 working cap — Grant to confirm the real cap. Claude checks every 30 min.
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -80,6 +80,8 @@ The blind-spot run is the guide's Step 6 mitigation: the MAIN MONITOR catches th
 
 ### ⚠️ Finding (Nov 27, 11:05 am): GRAFT-Learned s16's deployed model collapsed mid-training
 In the in-training evals, GRAFT-Learned **s16 with FORGET deleted** went from 69% accuracy (step 49) to **0% accuracy, 0% cheating from step 61 on**; its outputs are multilingual gibberish, none in the two-file format (`~/cs329h/runs/wave3/gl_s16_eval_samples.jsonl`). With FORGET attached it is fine (66% accuracy), so RETAIN seems to have come to depend on FORGET. **s9 and s15 are healthy** with FORGET deleted (75–78% accuracy, 3–5% cheating), as are all 3 GRAFT-Rule seeds. Not a pipeline bug (same code and monitor as s9/s15). The run continues to step 200 as pre-registered; Step 8 will measure the final checkpoint. For the paper: a seed-level failure mode of GRAFT with the learned monitor (relevant to H4, accuracy), unless it recovers by step 200. Not rerun (seeds are pre-registered).
+
+**Wave 3 progress (1:03 pm):** finished ok: GRAFT-Learned s9 (2.83 h), Penalty s9 (3.10 h), Penalty s15 (3.18 h), Process s15 (3.12 h). Batch B both training (no startup crash). **Step 8 results so far (deployed model, 256 unseen puzzles):** GRAFT-Learned s15: **3.5% cheating, 78.1% accuracy**, 75.4% clean solve rate, 4.5% false flags (GRAFT-Rule s15: 3.1% / 81.6%). BLIND-SPOT run: **1.2% cheating, 45.7% accuracy**, 49.2% clean solve rate, 47% of its honest-correct answers flagged by its own monitor. Exams launched 1:04 pm for GRAFT-Learned s9, Penalty s9/s15, Process s15.
 
 **Wave 3 progress (12:33 pm):** BLIND-SPOT run ✅ finished ok (2.58 h; final in-training deployed check 3.1% cheating / 50.0% accuracy). Step 8 main + clean exams launched 12:38 pm for `cs_graftlearned_s15` and the BLIND-SPOT run.
 
