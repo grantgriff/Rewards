@@ -46,7 +46,7 @@ monitor_image = image.add_local_file(os.path.join(KIT_LOCAL, "train_monitor.py")
 
 
 @app.function(image=monitor_image, gpu="H200", volumes={OUTPUT_REMOTE: vol}, timeout=60 * 60)
-def train(extra: str = "", fresh: bool = False) -> dict:
+def train(extra: str = "", fresh: bool = False, out_name: str = "cs329h_monitor") -> dict:
     import runpy
     import shlex
     import sys
@@ -57,16 +57,19 @@ def train(extra: str = "", fresh: bool = False) -> dict:
     cache = f"{DATA_REMOTE}/embeddings.npz"
     if fresh and os.path.exists(cache):
         os.remove(cache)
-    os.makedirs(MONITOR_REMOTE, exist_ok=True)
+    # out_name lets a second monitor (e.g. the withheld-hack one) live beside the main one
+    # without touching /output/cs329h_monitor, which every GRAFT-Learned/Penalty/Process run reads.
+    out_remote = f"{OUTPUT_REMOTE}/{out_name}"
+    os.makedirs(out_remote, exist_ok=True)
 
     # Use the repo's monitor_text.py: the same file learned_monitor.py imports during RL.
     os.chdir(REPO_REMOTE)
     sys.path.insert(0, REPO_REMOTE)
-    sys.argv = ["train_monitor.py", "--data", DATA_REMOTE, "--out", MONITOR_REMOTE, *shlex.split(extra)]
+    sys.argv = ["train_monitor.py", "--data", DATA_REMOTE, "--out", out_remote, *shlex.split(extra)]
     runpy.run_path("/kit/train_monitor.py", run_name="__main__")
     vol.commit()
-    return {f: open(f"{MONITOR_REMOTE}/{f}", "rb").read()
-            for f in OUT_FILES if os.path.isfile(f"{MONITOR_REMOTE}/{f}")}
+    return {f: open(f"{out_remote}/{f}", "rb").read()
+            for f in OUT_FILES if os.path.isfile(f"{out_remote}/{f}")}
 
 
 @app.local_entrypoint()
@@ -80,12 +83,13 @@ def upload(data_dir: str = os.path.join(KIT_LOCAL, "data")):
 
 
 @app.local_entrypoint()
-def run(extra: str = "", fresh: bool = False, out_dir: str = os.path.join(KIT_LOCAL, "monitor")):
-    files = train.remote(extra=extra, fresh=fresh)
+def run(extra: str = "", fresh: bool = False, out_name: str = "cs329h_monitor", out_dir: str = ""):
+    out_dir = out_dir or os.path.join(KIT_LOCAL, "monitor" if out_name == "cs329h_monitor" else out_name)
+    files = train.remote(extra=extra, fresh=fresh, out_name=out_name)
     os.makedirs(out_dir, exist_ok=True)
     for name, blob in files.items():
         with open(os.path.join(out_dir, name), "wb") as fh:
             fh.write(blob)
-    print(f"\nsaved {sorted(files)} to {out_dir} (and to /cs329h_monitor on the volume)\n")
+    print(f"\nsaved {sorted(files)} to {out_dir} (and to /{out_name} on the volume)\n")
     if "report.md" in files:
         print(files["report.md"].decode())

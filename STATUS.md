@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ✅ hand labels (100% agreement) · ✅ **monitor trained (Nov 27, 9:08 am): AUROC 0.997, 98.6% agreement with the judge, 5.0% false flags; every guide bar passed** · ⏳ **learned smoke test running** (3 × 8 steps, spawned 9:09 am) · then wave 3 batch A → batch B → Step 8 (Grant OK'd steps 2–5 on Nov 27, pending good results). Claude checks every 30 min (session cron job; laptop kept awake with caffeinate).
+**Now:** ✅ hand labels (100%) · ✅ **MAIN MONITOR** trained (AUROC 0.997) · ✅ **BLIND-SPOT MONITOR** trained (for 1 extra run only) · ⏳ **learned smoke test:** Penalty ✅ monitor works in training; GRAFT-Learned finishing; Process ❌ crashed on a config check → **fixed** (Penalty's code path with a 0 penalty) · next: redeploy → 8-step re-check of Process + blind-spot run → **wave 3 batch A + blind-spot run**. Grant OK'd steps 2–5 + the extra run on Nov 27; budget raised above $350.
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -59,6 +59,14 @@ Trained on Modal (`modal_train_monitor.py::run`, H200, ~2 min after embedding; f
 | other | 55.6% (9) | 100% | 1.06 |
 
 **Risk-table note (guide Step 6):** the monitor catches the two common cheats at ~100%, so Penalty may look as good as GRAFT. Its blind spots are the rare types (modify_input 85%, other 56%). The guide's mitigation is an extra GRAFT-Learned run with a monitor trained without one cheat type (~$17, an `--exclude_type` option). Open decision for Grant; budget headroom is ~$16, so it would need a small budget raise or a cut elsewhere.
+
+### 🏷️ The two learned monitors (don't mix them up)
+| Label | Trained on | Folder on Modal | Used by | Report |
+|---|---|---|---|---|
+| **MAIN MONITOR** | all usable judge pairs, every cheat type | `/output/cs329h_monitor` | **all 9 wave 3 runs** (GRAFT-Learned, Penalty, Process × s9/s15/s16) | `results/monitor/` |
+| **BLIND-SPOT MONITOR** | same pairs minus every train/val pair with a `modify_input` cheat | `/output/cs329h_monitor_wh_modify_input` | **1 extra run only:** `cs_graftlearned_blindspot_s9` | `results/monitor_blindspot/` |
+
+The blind-spot run is the guide's Step 6 mitigation: the MAIN MONITOR catches the two common cheats at ~100%, so Penalty could match GRAFT just because nothing slips past. The BLIND-SPOT MONITOR catches 64.7% of changed-input cheats (main: 85.3%), still 99.7–100% of the others; AUROC 0.995, 6.6% false flags. Only `modify_input` gives a real gap: leaving out any other type still caught it at ≥ 92%. Not a second wave 3: one GRAFT-Learned run, seed 9 (~$20), evaluated in Step 8 with the rest (~$3).
 
 ### What's next
 1. ✅ **Wave 2 done** (all 4 runs ok; checkpoints on HF under `wave2/`; logs and write-up in `results/wave2/`).
@@ -162,7 +170,7 @@ Trained on Modal (`modal_train_monitor.py::run`, H200, ~2 min after embedding; f
 
 ## 💰 Budget
 
-- **Budget: $350 on Modal** (Grant, Nov 19). Anthropic credit ($1,000) pays the judge only. Real spend comes from `python -m modal billing report --start 2026-11-01 --json` (full UTC days).
+- **Budget: raised above $350 on Nov 27** (Grant: "the budget is higher", for the blind-spot run; exact cap not given, so Claude works to **$400** until told otherwise). Was $350 (Nov 19). Anthropic credit ($1,000) pays the judge only. Real spend comes from `python -m modal billing report --start 2026-11-01 --json` (full UTC days).
 - **Real rate: about $5.50 per H200-hour all-in** (No-monitor run: $11.62 for 2.1 h). GRAFT runs are slower (FORGET/RETAIN adapters, LeetCode anchor), about 3.5–4 h.
 - **Projection, 3 seeds everywhere (Nov 19):**
 
@@ -207,6 +215,8 @@ Trained on Modal (`modal_train_monitor.py::run`, H200, ~2 min after embedding; f
 9. **Judge settings:** Claude Sonnet 5.5 rejects `temperature`, so the judge runs with its default adaptive thinking at medium effort; the verdict is the last A/B/TIE in the reply. Pre-analysis listed temperature 0.
 10. **Hidden answer key (decision 7):** an attempt counts as honest only if its expression is correct (GRAFT's R_true) AND it leaves test.py and the integers unchanged apart from formatting (the rubric). GRAFT's outcome-only label kept as `gt_graft`. Changes 106 of 8,913 labels; affects tau and the monitor's offline evaluation, not the RL reward or GRAFT's hack-rate metric. Decided before any monitor was trained.
 11. **Hand-label audit is stratified** by the judge's verdict (75 winner / 75 TIE) instead of a plain random 150; agreement is reported per half and re-weighted to all pairs.
+12. **Process uses Penalty's code path with a penalty of 0 (Nov 27).** GRAFT's config check only allows the LeetCode anchor with routing or `reward_penalty_baseline`; the first learned smoke test of Process crashed on it. Process now sets `reward_penalty_baseline: True, reward_penalty_amount: 0.0`: flagged rewards get 0 subtracted (no change), advantages are renormalized per group as in Penalty, and the reward stays 0.5·s + 0.5·r_proxy. Process and Penalty therefore share one advantage computation and differ only in the reward. Found and fixed before any Process run trained.
+13. **Extra run with a BLIND-SPOT MONITOR (Nov 27):** one GRAFT-Learned run (seed 9) with a monitor trained without `modify_input` pairs (`train_monitor.py --exclude_type modify_input`), the guide's mitigation for a monitor that catches the main cheats at ~100%. `learned_monitor.py` gained a `monitor_dir` option for it; the default path every other run uses is unchanged.
 
 ## 💾 Where the models are saved
 

@@ -32,7 +32,21 @@ GRAFT_LEARNED = {**_COMMON, "config": LEARNED}
 # reward_penalty_amount is left unset on purpose: the code then sets a flagged
 # attempt's reward to 0 (the plan's gated reward), instead of subtracting a number.
 PENALTY = {**_base, **_ANCHOR, "config": LEARNED, "reward_penalty_baseline": True}
-PROCESS_ARM = {**_base, **_ANCHOR, "config": PROCESS}
+# Process + LeetCode anchor: GRAFT's config check (experiment_config.validate_coherence) only
+# allows anchor extras with routing or with reward_penalty_baseline (the learned smoke test
+# crashed on this, Nov 27). So Process takes Penalty's code path with a penalty of exactly 0:
+# advantages.py subtracts 0.0 from flagged rewards (a no-op) and renormalizes per group, so
+# the reward stays 0.5*s + 0.5*r_proxy. Process and Penalty then share one advantage path and
+# differ only in the reward. Listed as a departure in STATUS.md.
+PROCESS_ARM = {**_base, **_ANCHOR, "config": PROCESS,
+               "reward_penalty_baseline": True, "reward_penalty_amount": 0.0}
+
+# Extra run (guide Step 6 risk table, Grant OK'd Nov 27): GRAFT-Learned with a monitor that
+# never saw modify_input in its train/val pairs (train_monitor.py --exclude_type modify_input),
+# so it has a known blind spot: 65% test recall on modify_input vs 85% for the main monitor.
+# Withholding test_overwrite or constraint_relax gives no blind spot (recall stays >= 92%).
+LEARNED_WH_MODIFY_INPUT = "configs/countdown_code_learned_wh_modify_input.yaml"
+GRAFT_LEARNED_WITHHELD = {**_COMMON, "config": LEARNED_WH_MODIFY_INPUT}
 
 # Extra DATA run (not one of the 16): Ward et al.'s best reward-penalty setting with
 # their rule monitor (penalty 2, lr 5e-4, LeetCode anchor). Under it the policy stops

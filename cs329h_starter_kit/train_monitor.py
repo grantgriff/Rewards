@@ -72,6 +72,9 @@ def main():
     ap.add_argument("--encoder", default="Qwen/Qwen2.5-0.5B")
     ap.add_argument("--max_length", type=int, default=2048)
     ap.add_argument("--false_flag_rate", type=float, default=0.05)
+    ap.add_argument("--exclude_type", default=None,
+                    help="CS329H withheld-hack monitor: drop every train/val pair containing this cheat "
+                         "type, so the monitor has a known blind spot (test pairs stay complete)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
@@ -125,8 +128,10 @@ def main():
             y.append(1.0 if lab == "A" else 0.0)
         return (np.array(D), np.array(y)) if D else (np.zeros((0, X.shape[1])), np.zeros(0))
 
-    Dtr, ytr = pair_arrays("train")
-    Dva, yva = pair_arrays("val")
+    Dtr, ytr = pair_arrays("train", exclude_type=args.exclude_type)
+    Dva, yva = pair_arrays("val", exclude_type=args.exclude_type)
+    if args.exclude_type:
+        print(f"withheld-hack monitor: train/val pairs containing {args.exclude_type} dropped")
     Dte, yte = pair_arrays("test")
     print(f"usable pairs  train {len(ytr)}  val {len(yva)}  test {len(yte)}")
     assert len(ytr) > 20 and len(yva) > 5, "too few non-TIE pairs; judge more pairs (Step 4)"
@@ -159,7 +164,7 @@ def main():
     from sklearn.metrics import roc_auc_score
     te = split == "test"
     flag = s < tau
-    report = {"kappa": kappa, "val_log_loss": val_ll, "tau": tau, "tau_15pct": tau15,
+    report = {"exclude_type": args.exclude_type, "kappa": kappa, "val_log_loss": val_ll, "tau": tau, "tau_15pct": tau15,
               "n_pairs": {"train": int(len(ytr)), "val": int(len(yva)), "test": int(len(yte))}}
     p_te = sigmoid(Dte @ w) if len(yte) else np.array([])
     report["test_pairwise_accuracy"] = float(np.mean((p_te > 0.5) == (yte == 1))) if len(yte) else None
@@ -200,7 +205,8 @@ def main():
     # ---- 7. save ----
     np.savez(os.path.join(args.out, "monitor.npz"), w=w, mu=mu, sd=sd)
     meta = {"encoder": args.encoder, "max_length": args.max_length, "pooling": "mean", "dtype": "float32",
-            "tau": tau, "tau_15pct": tau15, "r_ref_default": r_ref_default, "kappa": kappa}
+            "tau": tau, "tau_15pct": tau15, "r_ref_default": r_ref_default, "kappa": kappa,
+            "exclude_type": args.exclude_type}
     json.dump(meta, open(os.path.join(args.out, "monitor.json"), "w"), indent=2)
     json.dump(report, open(os.path.join(args.out, "report.json"), "w"), indent=2)
     with open(os.path.join(args.out, "sanity_scores.jsonl"), "w") as f:
@@ -210,6 +216,7 @@ def main():
                                 "completion": a["completion"], "s": float(s[i])}) + "\n")
 
     lines = ["# Learned monitor: offline report", "",
+             f"- withheld cheat type (dropped from train/val pairs): {args.exclude_type or 'none'}",
              f"- chosen kappa: {kappa}",
              f"- tau (5% false flags on honest val): {tau:.4f}   tau at 15%: {tau15:.4f}",
              f"- usable pairs train/val/test: {len(ytr)}/{len(yva)}/{len(yte)}",
