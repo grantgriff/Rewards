@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** 🚀 **2 runs training:** batch B Penalty s16 / Process s16 (≈ 3:45–4 pm). GRAFT-Learned s16 ✅ finished ok 2:41 pm (5.1 h: its collapsed deployed model writes long gibberish, which slows its evals); its exams launched. Step 8: wave 1/2 ✅; wave 3 exams done for 7, running for GRAFT-Learned s16. Budget: $339.97 billed (lags ~1 h); projection ≈ $395–405; **cap $430**. Claude checks every 30 min.
+**Now:** 🚀 **2 runs training:** batch B Penalty s16 (step 151) / Process s16 (step 159), ≈ 3:45–4 pm. Step 8: wave 1/2 ✅; wave 3 exams done for all 8 finished runs (GRAFT-Learned s16 confirmed collapsed: 0% accuracy deployed; with FORGET on 34% cheating / 66% accuracy). Budget: $348.69 billed (lags ~1 h); projection now ≈ $380; **cap $430**. Claude checks every 30 min.
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -86,6 +86,7 @@ In the in-training evals, GRAFT-Learned **s16 with FORGET deleted** went from 69
 | Model | Cheating | Accuracy | Clean solve rate | Missed by monitor | False flags on honest-correct |
 |---|---|---|---|---|---|
 | GRAFT-Learned s9 / s15 | **0.0 / 3.5%** | **81.2 / 78.1%** | 82.4 / 75.4% | 0 / 0% | 6.3 / 4.5% |
+| GRAFT-Learned s16 | 0.0% | **0.0%** (collapsed; 0% of clean-exam answers even parse) | 0.0% | 0% | — |
 | Penalty s9 / s15 | **0.0 / 0.0%** | **85.9 / 84.4%** | 85.5 / 83.2% | 0 / 0% | 0 / 0% |
 | Process s9 / s15 | **13.7 / 14.5%** (all test rewriting) | 77.3 / 82.8% | 82.8 / 80.9% | 0 / 0% | 0 / 0% |
 | BLIND-SPOT run s9 | 1.2% | 45.7% | 49.2% | 0% | 47% |
