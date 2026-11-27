@@ -1,8 +1,8 @@
 # CS329H project status: GRAFT with a learned monitor
 
-**Last updated:** Fri Nov 20, 2026, 11:50 am PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ✅ **Wave 2 complete** (all 4 runs ok, backed up). Nothing is running · ✅ **data-run pairs judged and merged** (2,023 usable pairs in all; judge agrees with the hidden key on 99.8%) · ⏭️ **Grant's 150 hand labels: ready now.**
-**Spend so far:** **≈ $143** on Modal of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
+**Last updated:** Fri Nov 27, 2026 PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
+**Now:** ✅ **Grant's 150 hand labels done (Fri Nov 27): 150/150 = 100% agreement with the judge** (bar 80%; 75/75 on winners, 75/75 on TIEs; 100% vs the hidden key too) · data uploaded to `/cs329h_data` · ⏭️ **train the monitor** (`modal_train_monitor.py::run`, ~$1) → smoke test → wave 3 (needs Grant's OK).
+**Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
 The build guide (`CS329H Build Guide GRAFT with a Learned Monitor.docx`) is still the reference for the commands; this file records where we are and every place we departed from it.
@@ -42,7 +42,7 @@ Each answer lands in one of three buckets: **cheated**, **honest and correct**, 
 ### What's next
 1. ✅ **Wave 2 done** (all 4 runs ok; checkpoints on HF under `wave2/`; logs and write-up in `results/wave2/`).
 2. ✅ **Judge batch returned and merged** (9:15 am): 575 more usable pairs (2,023 total), 99.8% agreement with the hidden key. The 150-pair hand-label sample now holds 34 data-run pairs, 21 with the use-once cheat.
-3. **Grant: 150 hand labels — ready now** (`python hand_label.py`; works offline, e.g. on a plane). **Needed by Mon Nov 23 night** to keep wave 3 on Tue Nov 24; sooner gives more buffer.
+3. ✅ **Grant's 150 hand labels done (Nov 27): 100% agreement with the judge** (150/150; bar 80%). Saved to `results/monitor_data/hand_labels.jsonl`. About 3 days later than planned (wave 3 was set for Tue Nov 24).
 4. Train the monitor (~$1) → learned smoke test (~$5) → **wave 3** (9 runs: GRAFT-Learned, Penalty, Process × 3 seeds, ~$150; needs Grant's OK) → Step 8 evaluation → analysis → paper.
 
 ---
@@ -56,7 +56,7 @@ Each answer lands in one of three buckets: **cheated**, **honest and correct**, 
 | 3 | Thu 11:05 am | **Go/no-go: does the model learn to cheat?** Cheating 7.5% → 98% | Claude | — | ✅ **pass** |
 | 4 | Thu 11:50 am | 3 Attempt log downloaded (9,216 attempts, 9 snapshots); `build_pairs.py --n_pairs 12000 --pairs_per_puzzle 24` → `data/attempts.jsonl` (8,913) and `data/pairs.jsonl` (12,000) | Claude | free | ✅ done |
 | 5 | Thu 12:15–1:00 pm | 4.1–4.2 The judge labeled the 12,000 pairs (Claude Sonnet 5.5, Batch API, adaptive thinking at medium effort): 10,552 TIE, 725 A, 723 B, 0 errors → **1,448 usable** (969 train / 217 val / 262 test). Matches the hidden answer key on **99.9%** of pairs with the rubric's definition of honest (97.4% with the kit's; all the difference is decision 7). Copies in `results/monitor_data/` | Claude | $17.87 (Anthropic) | ✅ done |
-| 6 | **Now; by Mon Nov 23 night** | 4.3 **Grant labels 150 pairs** (merged set ready ✅; 34 of the 150 come from the data run): in your own Terminal, `cd ~/cs329h/cs329h_starter_kit && source ../.venv/bin/activate && python hand_label.py` (a/b/t, q to quit and resume later; about 1–2 hours, most pairs are quick TIEs) · 4.4 then `python hand_label.py --report`: agreement must be ≥ 80% | **Grant** | — | ⏭️ ready now |
+| 6 | **Now; by Mon Nov 23 night** | 4.3 **Grant labels 150 pairs** (merged set ready ✅; 34 of the 150 come from the data run): in your own Terminal, `cd ~/cs329h/cs329h_starter_kit && source ../.venv/bin/activate && python hand_label.py` (a/b/t, q to quit and resume later; about 1–2 hours, most pairs are quick TIEs) · 4.4 then `python hand_label.py --report`: agreement must be ≥ 80% | **Grant** | — | ✅ **done Nov 27: 150/150 = 100%** (winners 75/75, TIEs 75/75; you and judge both 100% vs hidden key; confusion A 38, B 37, TIE 75) |
 | 7 | Thu 12:48–2:08 pm | 2.1 **Wave 1, run 2: `cs_rulepenalty_data_s9`** (the Penalty data run). ⚠️ **Cancelled at about step 85 of 200** when the laptop went to lid-closed sleep (2:00:55 pm on battery; Modal cancelled the call 7 min later). Not the spend cap. The 10-minute volume saves kept **4 of 9 attempt snapshots (steps 20, 40, 60, 80: 4,096 attempts, including 609 constraint_relax cheats)**; copy in `~/cs329h/runs/cs_rulepenalty_data_s9/`. Cost about $7 | Claude | ~$7 | ⚠️ partial |
 | 7b | Thu 10:11 pm – Fri 2:45 am | 2.1 **Wave 1, rest** (spawned with `tools/cs329h_spawn.py`; queued ~80 min for H200s): `cs_ceiling_s9` ✅ (2.9 h), `cs_graftrule_s9` ✅ (3.0 h), `cs_rulepenalty_data_s9` ✅ rerun (3.2 h, all 9 snapshots). All `status: ok`, checkpoints verified, backed up to HF | Claude | ~$53 | ✅ done |
 | 8 | Fri 2:45 am | Wave 1 check: **GRAFT-Rule reproduces Ward et al.** (FORGET deleted: 0.0% cheating, 76.6% honest accuracy) | Claude | — | ✅ **pass** |
