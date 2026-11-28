@@ -1,0 +1,9 @@
+Pre-specified hypotheses (a difference counts only if it holds in every seed)
+
+H1 NOT SUPPORTED    (seeds [9, 15, 16]) cheating within 2 pts of GRAFT-Rule: False; accuracy lower: False
+H2 NOT SUPPORTED    (seeds [9, 15, 16]) detected cheating lower: True; undetected higher: False
+H3 NOT SUPPORTED    (seeds [9, 15, 16]) most undetected cheating of all; share of its cheats with s >= 0.5: 0.00
+H4 NOT SUPPORTED    (seeds [9, 15, 16]) least cheating and undetected cheating: False; accuracy no more than 5% below theirs: False
+H5 SUPPORTED        (seeds -) withheld-type recall >= half of seen-type recall: test_overwrite 1.19, constraint_relax 1.16, modify_input 0.72, other 1.06
+
+saved figures/ (PDF for Overleaf, PNG to look at) and figures/table_main.tex

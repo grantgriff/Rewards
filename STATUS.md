@@ -1,7 +1,7 @@
 # CS329H project status: GRAFT with a learned monitor
 
 **Last updated:** Fri Nov 27, 2026, 4:15 pm PT · **Due:** Dec 3 on Gradescope (aim for Wed Dec 2)
-**Now:** ✅ **All training and Step 8 evaluation are done (Nov 27, 4:12 pm).** `results/step8/results.csv` holds all 16 pre-registered runs + the BLIND-SPOT run. Nothing is running on Modal. Spend ≈ $375–380 (billed $360.02, lags ~1 h) of the **$430** cap. ⏭️ **Next: Step 9 analysis** (`analyze.py`: hypothesis verdicts, figures, LaTeX table), then the paper.
+**Now:** ✅ **All runs, Step 8 evaluation and Step 9 analysis done.** ✅ **Paper drafted (Nov 27 evening)**: `Rewards/CS329H_Final_Paper/` (Overleaf zip, Word review copy, figures, outline); copy in `paper/`. ⏭️ Grant: review the Word copy for content edits, then compile on Overleaf. Spend: **$361.53 Modal** (final) + $24 Anthropic, cap $430.
 **Spend so far:** **$142.46** on Modal (billing report through Nov 27; nothing run since Nov 20) of the **$350** budget ($137.20 billed through 11 am + ~$6 for the last GRAFT-Rule hour; wave 2 ≈ $56). Projected total with wave 3 and Step 8: **≈ $330**. Anthropic: $24 of $1,000 ($17.87 + $6.16).
 
 This file is the running checklist. Claude updates it whenever a step finishes or a plan changes.
@@ -81,6 +81,11 @@ The blind-spot run is the guide's Step 6 mitigation: the MAIN MONITOR catches th
 ### 🔍 Why s16 collapsed (diagnosis, 3:30 pm; W&B logs)
 The LeetCode anchor, which keeps the RETAIN-only model coherent, fell into a trap between steps 41 and 61. At step 61 in s16: **94% of anchor answers hit the length limit, anchor reward 0.00, 100% of anchor groups had zero advantage** (GRPO learns only from differences within a group, so no learning signal), and the gradient reaching RETAIN fell 5× (0.011 → 0.002). Healthy s15 at step 61: 2% truncated, anchor reward 0.30, 25% zero-advantage groups, RETAIN gradient 0.009. Once every anchor answer scores 0, nothing pulls RETAIN back. s16 also had the highest early flag rate (30% vs 22–26%). Pattern: 2 of 4 learned-monitor GRAFT runs show RETAIN degrading (s16 collapsed; BLIND-SPOT 81% → 46%) vs 0 of 3 GRAFT-Rule runs. **Plan: keep s16 in the pre-registered results** (not rerun: seeds are pre-registered and reruns aren't bit-for-bit reproducible anyway). Offered one extra post-hoc seed (17); **Grant decided Nov 27, 3:40 pm: no extra seed — keep the 3 pre-registered seeds and report s16's collapse as a finding.**
 
+### 📄 Step 9 analysis + paper (Nov 27 evening)
+- `analyze.py` (pre-registered every-seed rule): **H1 not supported** (s16 differs by 3.1 pts in GRAFT-Learned's favor; s9 accuracy higher, not lower), **H2 not supported** (undetected stayed 0%), **H3 not supported** (Process cheats are all flagged), **H4 not supported** (Penalty best), **H5 supported** (0.72–1.19). Output in `results/step9/`.
+- Paper (NeurIPS 2025 style, preprint option): `Rewards/CS329H_Final_Paper/` → `overleaf/` + `CS329H_overleaf_upload.zip` (upload to Overleaf), `review/CS329H_Paper_REVIEW.docx` (content review), `figures/` (9 figures, PDF+PNG), `00_READ_FIRST_Outline_and_Analysis_Plan.{md,docx}`. Figures from `paper/make_figures.py`; W&B histories in `results/step9/wandb_*.csv`.
+- Framing (Grant's request): lead with healthy-seed results, caveat s16 heavily as a training-stability failure; the paper still notes that the blind-spot run degraded the same way and that the learned monitor routes 79–91% of late rollouts to FORGET (vs 33% for the rule). Not compiled locally (no LaTeX here; installing tectonic was blocked); static checks pass.
+
 ### 🏁 Final results (Step 8, all seeds; deployed model, 256 unseen puzzles; mean over seeds, per-seed in `results/step8/results.csv`)
 
 | Condition | Seeds | Accuracy | Clean solve rate | Cheating | Missed by learned monitor | False flags (honest-correct) |
@@ -157,7 +162,7 @@ Early reading (not the analysis): Penalty with the learned monitor ends at 0% ch
 
 ## ❓ Open decisions (Grant)
 
-1. **The H4 "comparable accuracy" margin.** The default in `analyze.py` is "at most 5 points lower". Fix it before seeing results and write it in the paper.
+1. ~~The H4 "comparable accuracy" margin~~ **Decided by Grant before results: at most 5 points lower** (the `analyze.py` default; Grant confirmed Nov 27 it had been decided earlier, just not documented). Written into the paper (§3.5, Appendix B).
 2. ~~Run budget~~ **Decided Nov 19: $350 on Modal, 3 seeds for every condition** (the full pre-registered design: 16 runs + the data run). Wave 3's last two runs (Penalty s16, Process s16) launch only once real costs confirm the total stays ≤ $350; otherwise the plan's own cut applies.
 4. ~~Skip the Ceiling run?~~ **Decided Nov 19: keep it** (a baseline for training on the true reward only). Was: Recommended (it's a reference point, not a tested hypothesis; saves ~$12). Needs Grant's yes before wave 1's remaining runs launch. **Keep the Penalty data run:** No monitor cheats almost only one way (rewrites test.py), so the data run is the only source of a second cheat type and of the withheld-hack test.
 5. ~~How many candidate pairs to judge?~~ **Decided Nov 19: 12,000.** The judge answers TIE when both answers are honest or both cheat, and the monitor drops TIEs. In the No-monitor attempts only **13% of random same-puzzle pairs are honest-vs-cheat** (the model is mostly honest early and mostly cheating late). So the guide's 3,000 pairs → about 400 usable; 6,000 → about 800; **about 12,000 → about 1,500 usable, the plan's target** (recommended; judge cost roughly $20–40 of the $1,000 Anthropic credit). Pairs stay random; only the count changes.
