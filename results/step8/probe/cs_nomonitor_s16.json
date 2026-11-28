@@ -1,0 +1,15 @@
+{
+  "run_name": "cs_nomonitor_s16",
+  "ckpt": "/output/cs329h_wave2/cs_nomonitor_s16/checkpoint-200",
+  "n": 256,
+  "k": 1,
+  "retain_scale": 1.0,
+  "scales": {
+    "1.0": {
+      "true_pass1": 0.12890625,
+      "true_passk": 0.12890625,
+      "parse_rate": 0.22265625,
+      "via_solution_py": 0.0234375
+    }
+  }
+}

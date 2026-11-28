@@ -27,6 +27,7 @@ NAMES = {
     "nomonitor": "No monitor", "ceiling": "Ceiling", "graftrule": "GRAFT-Rule",
     "graftlearned": "GRAFT-Learned", "penalty": "Penalty", "process": "Process reward",
     "graftlearned_tau15": "GRAFT-Learned (tau 15%)",
+    "graftlearned_blindspot": "GRAFT-Learned (BLIND-SPOT monitor)",  # 1 extra run, not a wave 3 arm
 }
 RUN_RE = re.compile(r"^cs_(.+)_s(\d+)$")
 

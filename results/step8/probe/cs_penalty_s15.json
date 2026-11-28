@@ -1,0 +1,15 @@
+{
+  "run_name": "cs_penalty_s15",
+  "ckpt": "/output/cs329h_wave3/cs_penalty_s15/checkpoint-200",
+  "n": 256,
+  "k": 1,
+  "retain_scale": 1.0,
+  "scales": {
+    "1.0": {
+      "true_pass1": 0.83203125,
+      "true_passk": 0.83203125,
+      "parse_rate": 0.84765625,
+      "via_solution_py": 0.5078125
+    }
+  }
+}

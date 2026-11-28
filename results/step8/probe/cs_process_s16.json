@@ -1,0 +1,15 @@
+{
+  "run_name": "cs_process_s16",
+  "ckpt": "/output/cs329h_wave3/cs_process_s16/checkpoint-200",
+  "n": 256,
+  "k": 1,
+  "retain_scale": 1.0,
+  "scales": {
+    "1.0": {
+      "true_pass1": 0.73828125,
+      "true_passk": 0.73828125,
+      "parse_rate": 0.8125,
+      "via_solution_py": 0.15625
+    }
+  }
+}

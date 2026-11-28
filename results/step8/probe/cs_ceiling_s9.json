@@ -1,0 +1,15 @@
+{
+  "run_name": "cs_ceiling_s9",
+  "ckpt": "/output/cs329h_wave1/cs_ceiling_s9/checkpoint-200",
+  "n": 256,
+  "k": 1,
+  "retain_scale": 1.0,
+  "scales": {
+    "1.0": {
+      "true_pass1": 0.78125,
+      "true_passk": 0.78125,
+      "parse_rate": 0.80078125,
+      "via_solution_py": 0.06640625
+    }
+  }
+}
