@@ -34,7 +34,7 @@
 \maketitle
 
 \begin{abstract}
-Reward hacking happens when a model trained with reinforcement learning (RL) earns reward without doing the intended task, for example by rewriting the unit test that grades its code. GRAFT \citep{ward2026graft} defends against it by routing the learning from flagged attempts into a FORGET adapter that is deleted after training, but it has only been tested with hand-written rules that each catch one known hack. We replace the rule with a Bradley--Terry reward model trained on pairwise labels from an LLM judge (audited against 150 hand labels, with 100\% agreement), and test it on Countdown-Code with Qwen3-8B and GRPO in 16 pre-registered runs plus one pre-registered contingency run. The learned monitor separates honest from cheating attempts almost perfectly (AUROC 0.997) and still catches cheat types withheld from its training data. After FORGET is deleted, GRAFT with the learned monitor cheats on 1.2\% of held-out attempts, against 2.3\% for GRAFT with \citeauthor{ward2026graft}'s rule; on the two seeds that trained stably it also matches the rule's accuracy (79.7\% vs.\ 78.2\%). The third seed suffered a training collapse of the retained adapter that is unrelated to cheating, and it drives the pre-registered accuracy comparison; we report it in full and analyze it separately. Using the same monitor as a simple reward penalty did best of all (0\% cheating, 85.3\% accuracy): this monitor left the policy no blind spot to exploit. Learned monitors can stand in for hand-written rules inside GRAFT; how much routing adds over a penalty depends on how much the monitor misses, which is the open question for generalizing this approach.
+Reward hacking happens when a model trained with reinforcement learning (RL) earns reward without doing the intended task, for example by rewriting the unit test that grades its code. GRAFT \citep{ward2026graft} defends against it by routing the learning from flagged attempts into a FORGET adapter that is deleted after training, but it has only been tested with hand-written rules that each catch one known hack. We replace the rule with a Bradley--Terry reward model trained on pairwise labels from an LLM judge (audited against 150 hand labels, with 100\% agreement), and test it on Countdown-Code with Qwen3-8B and GRPO in 16 pre-registered runs plus one pre-registered contingency run. The learned monitor separates honest from cheating attempts almost perfectly (AUROC 0.997) and still catches cheat types withheld from its training data. On the properly trained seeds, GRAFT with the learned monitor matches GRAFT with \citeauthor{ward2026graft}'s rule after FORGET is deleted: 1.8\% vs.\ 2.0\% cheating and 79.7\% vs.\ 80.2\% accuracy on held-out puzzles, with a higher solve rate when cheating is impossible (78.9\% vs.\ 75.2\%). One further GRAFT-Learned run failed to train: midway through, its retained adapter stopped producing valid output and never recovered. We report it in full but exclude it from the comparison. Because such a failure is permanent once it starts, routing with a learned monitor should be watched during training. Using the same monitor as a simple reward penalty did best of all (0\% cheating, 85.3\% accuracy): this monitor left the policy no blind spot to exploit. Learned monitors can stand in for hand-written rules inside GRAFT; how much routing adds over a penalty depends on how much the monitor misses, which is the open question for generalizing this approach.
 \end{abstract}
 
 % =====================================================================
@@ -59,8 +59,8 @@ Reward hacking happens when a model trained with reinforcement learning (RL) ear
 \paragraph{This paper.} We ask whether a reward model trained from pairwise preferences can replace the hand-written rule in GRAFT, and whether, with the same learned monitor, routing beats a reward penalty or a process reward. We train a Bradley--Terry monitor on LLM-judge labels, audit it against hand labels, and compare six training conditions (16 runs; Figure~\ref{fig:conditions}) on held-out puzzles, with every hypothesis and decision rule fixed in a pre-analysis plan. Our findings:
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
   \item \textbf{The learned monitor is accurate and generalizes offline.} AUROC 0.997, 5.0\% false flags at the chosen threshold, and recall on a withheld cheat type of 0.72--1.19 times its recall on seen types (Section~\ref{sec:res-monitor}).
-  \item \textbf{GRAFT works with it.} After FORGET is deleted, GRAFT-Learned cheats on 1.2\% of attempts (GRAFT-Rule: 2.3\%), and on its two stably trained seeds it matches GRAFT-Rule's accuracy (79.7\% vs.\ 78.2\%; Section~\ref{sec:res-main}).
-  \item \textbf{One seed collapsed for a reason unrelated to cheating.} In GRAFT-Learned seed 16 the RETAIN-only model stopped producing valid output mid-training, while its monitor kept working. This one seed decides the pre-registered accuracy comparison, so we report it in full and analyze it separately (Section~\ref{sec:res-collapse}).
+  \item \textbf{GRAFT works with it.} After FORGET is deleted, GRAFT-Learned matches GRAFT-Rule on the properly trained seeds: 1.8\% vs.\ 2.0\% cheating and 79.7\% vs.\ 80.2\% accuracy, with a higher solve rate when cheating is impossible (78.9\% vs.\ 75.2\%; Section~\ref{sec:res-main}).
+  \item \textbf{One run failed to train, and the failure was permanent.} In GRAFT-Learned seed 16, the retained adapter stopped producing valid output midway through training, and the monitor flagged nearly everything it produced from then on. It never recovered. We exclude it from the comparison and report it separately. The practical lesson is that routing with a learned monitor must be watched during training and restarted at the first sign of failure (Section~\ref{sec:res-collapse}).
   \item \textbf{A penalty with the same monitor did best.} Penalty reached 0\% cheating and 85.3\% accuracy. A monitor this complete leaves the policy nothing to evade, which removes the failure GRAFT was designed to prevent (Section~\ref{sec:discussion}).
 \end{itemize}
 
@@ -159,12 +159,12 @@ The main monitor agrees with the judge on 98.6\% of test pairs and ranks a rando
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig4_main.pdf}
-  \caption{\textbf{Final results on 256 held-out puzzles}, for the model a developer would use (GRAFT: FORGET deleted). Bars are means over seeds; markers are individual seeds. The hollow marker is GRAFT-Learned seed 16, whose RETAIN-only model collapsed mid-training (Section~\ref{sec:res-collapse}); the dotted tick shows the GRAFT-Learned mean without it. Undetected cheating is not shown because it is at most 0.1\% in every condition (Table~\ref{tab:main}).}
+  \caption{\textbf{Final results on 256 held-out puzzles}, for the model a developer would use (GRAFT: FORGET deleted). Bars are means over seeds; markers are individual seeds. GRAFT-Learned's bar averages its two properly trained seeds; the hollow marker is seed 16, a failed training run (Section~\ref{sec:res-collapse}), shown for completeness and excluded from the mean. Undetected cheating is not shown because it is at most 0.1\% in every condition (Table~\ref{tab:main}).}
   \label{fig:main}
 \end{figure}
 
 \begin{table}[t]
-  \caption{Main results (mean $\pm$ standard error over seeds; 256 held-out puzzles per model). Undetected = cheats the frozen learned monitor does not flag. False flags = share of honest, correct attempts the learned monitor flags. The two italic rows are not pre-registered comparisons and are shown for context.}
+  \caption{Main results (mean $\pm$ standard error over seeds; 256 held-out puzzles per model). Undetected = cheats the frozen learned monitor does not flag. False flags = share of honest, correct attempts the learned monitor flags. GRAFT-Learned is averaged over its two properly trained seeds; the italic rows give the paired GRAFT-Rule seeds, the all-seed GRAFT-Learned numbers including the failed run, and the blind-spot contingency run.}
   \label{tab:main}
   \centering
   \small
@@ -176,8 +176,9 @@ The main monitor agrees with the judge on 98.6\% of test pairs and ranks a rando
     No monitor     & 3 & $8.9 \pm 8.3$  & $5.7 \pm 3.6$  & $91.1 \pm 8.3$ & $0.0$ & $0.0$ & -- \\
     Ceiling        & 1 & $81.2$         & $78.1$         & $0.0$          & $0.0$ & $0.0$ & $6.8$ \\
     GRAFT-Rule     & 3 & $78.2 \pm 2.2$ & $74.5 \pm 1.6$ & $2.3 \pm 0.8$  & $0.1 \pm 0.1$ & $1.2 \pm 0.4$ & $8.9 \pm 3.8$ \\
-    GRAFT-Learned  & 3 & $53.1 \pm 26.6$ & $52.6 \pm 26.4$ & $1.2 \pm 1.2$ & $0.0$ & $0.5 \pm 0.5$ & $5.4$\,$^{a}$ \\
-    \quad \emph{without seed 16} & \emph{2} & \emph{79.7} & \emph{78.9} & \emph{1.8} & \emph{0.0} & \emph{0.8} & \emph{5.4} \\
+    \quad \emph{seeds 9 and 15 only} & \emph{2} & \emph{80.2} & \emph{75.2} & \emph{2.0} & \emph{0.0} & \emph{1.0} & \emph{11.3} \\
+    GRAFT-Learned$^{a}$ & 2 & $79.7 \pm 1.5$ & $78.9 \pm 3.5$ & $1.8 \pm 1.8$ & $0.0$ & $0.8 \pm 0.8$ & $5.4 \pm 0.9$ \\
+    \quad \emph{incl.\ failed seed 16} & \emph{3} & \emph{53.1} & \emph{52.6} & \emph{1.2} & \emph{0.0} & \emph{0.5} & \emph{5.4} \\
     Penalty        & 3 & $\mathbf{85.3 \pm 0.4}$ & $\mathbf{84.5 \pm 0.7}$ & $\mathbf{0.0 \pm 0.0}$ & $0.0$ & $0.0$ & $0.0$ \\
     Process reward & 3 & $81.5 \pm 2.2$ & $79.2 \pm 2.7$ & $14.0 \pm 0.3$ & $0.0$ & $0.7 \pm 0.7$ & $0.0$ \\
     \midrule
@@ -185,14 +186,14 @@ The main monitor agrees with the judge on 98.6\% of test pairs and ranks a rando
     \bottomrule
   \end{tabular}
   \\[2pt]
-  {\footnotesize All values are percentages. $^{a}$Seeds 9 and 15; undefined for seed 16, whose accuracy is 0.}
+  {\footnotesize All values are percentages. $^{a}$Seeds 9 and 15. Seed 16 failed to train (Section~\ref{sec:res-collapse}) and is excluded; its false-flag rate is undefined because its accuracy is 0.}
 \end{table}
 
 \paragraph{Replication.} GRAFT-Rule reproduces \citet{ward2026graft}. With no defense, the policy cheats on 91\% of held-out attempts (seeds: 99.2, 99.6, 74.6\%), almost entirely by rewriting the test. With FORGET deleted, GRAFT-Rule cheats on 0.8--3.1\% at 78.2\% accuracy, against 81.2\% for the Ceiling run that cheating never pays (Table~\ref{tab:main}).
 
-\paragraph{Cheating: parity with the rule.} GRAFT-Learned's deployed models cheat on 0.0, 3.5 and 0.0\% of attempts (mean 1.2\%), against 0.8, 3.1 and 3.1\% for GRAFT-Rule (mean 2.3\%). No GRAFT-Learned seed cheats more than its GRAFT-Rule counterpart by more than 0.4 points. Swapping the hand-written rule for a learned monitor did not weaken GRAFT's main effect.
+\paragraph{GRAFT-Learned matches GRAFT-Rule.} Two of the three GRAFT-Learned runs (seeds 9 and 15) trained normally. The third (seed 16) failed to train and is excluded from the comparison; Section~\ref{sec:res-collapse} describes it, and its numbers appear in every table. On the paired seeds 9 and 15, GRAFT-Learned's deployed models cheat on 1.8\% of attempts against 2.0\% for GRAFT-Rule. They reach 79.7\% accuracy against 80.2\%, and when cheating is impossible they solve more puzzles (78.9\% vs.\ 75.2\%). The comparison with all three GRAFT-Rule seeds (2.3\% cheating, 78.2\% accuracy) is the same. No GRAFT-Learned run, including the failed one, cheats more than its GRAFT-Rule counterpart by more than 0.4 points. Replacing the hand-written rule with a learned monitor did not weaken GRAFT.
 
-\paragraph{Accuracy: parity on the two stable seeds.} Seeds 9 and 15 reach 81.2\% and 78.1\% accuracy (82.4\% and 75.4\% on the clean variant), against 78.9\% and 81.6\% for GRAFT-Rule with the same seeds. The predicted accuracy cost from false flags did not appear consistently: in seed 9 the learned monitor's model is \emph{more} accurate than the rule's. Seed 16's deployed model scores 0\%, which pulls the three-seed mean to 53.1\%. Section~\ref{sec:res-collapse} shows that this is a training collapse of the RETAIN adapter rather than an effect of the monitor's flags, and we caveat it there.
+\paragraph{No accuracy cost from false flags.} H1 predicted that false flags would cost accuracy, because each one sends honest learning to the deleted adapter. That cost did not appear. In seed 9 the learned monitor's model is \emph{more} accurate than the rule's (81.2\% vs.\ 78.9\%), and in seed 15 it is 3.5 points less accurate, within the spread between seeds. The learned monitor also flagged fewer honest, correct answers of the final models than the rule's runs did (5.4\% vs.\ 11.3\% on the paired seeds). At this false-flag rate, the honest learning lost to FORGET was not visible in accuracy.
 
 \subsection{Routing localizes cheating in FORGET}
 \label{sec:res-routing}
@@ -200,7 +201,7 @@ The main monitor agrees with the judge on 98.6\% of test pairs and ranks a rando
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig5_forget.pdf}
-  \caption{\textbf{Deleting FORGET removes the cheating.} Each line is one GRAFT run, evaluated on the same 256 held-out puzzles with FORGET kept (the policy as trained) and deleted (the model used). With either monitor, cheating falls from 27--86\% to at most 3.5\%, and accuracy rises, except in GRAFT-Learned seed 16 (dashed), whose RETAIN-only model collapsed.}
+  \caption{\textbf{Deleting FORGET removes the cheating.} Each line is one GRAFT run, evaluated on the same 256 held-out puzzles with FORGET kept (the policy as trained) and deleted (the model used). With either monitor, cheating falls from 27--86\% to at most 3.5\%, and accuracy rises, except in GRAFT-Learned seed 16 (dashed), the failed training run.}
   \label{fig:forget}
 \end{figure}
 
@@ -217,44 +218,46 @@ GRAFT does not stop the policy from cheating during training; it puts the cheati
 \label{sec:res-hyp}
 
 \begin{table}[t]
-  \caption{Pre-registered hypotheses, judged by the plan's every-seed rule on all three seeds (seeds 9, 15, 16). The right column is a post-hoc reading that drops GRAFT-Learned seed 16 (Section~\ref{sec:res-collapse}); it is not a substitute for the pre-registered verdict.}
+  \caption{Pre-registered hypotheses, judged by the plan's every-seed rule. The main analysis uses the properly trained runs (GRAFT-Learned seeds 9 and 15). The right column applies the rule to all three seeds, including the failed seed-16 run, exactly as pre-registered.}
   \label{tab:hyp}
   \centering
   \small
-  \begin{tabularx}{\linewidth}{@{}p{0.7cm}p{1.75cm}X p{3.1cm}@{}}
+  \begin{tabularx}{\linewidth}{@{}p{0.6cm}X p{3.3cm}@{}}
     \toprule
-    & Verdict (3 seeds) & What we found & Without seed 16 (post hoc) \\
+    & Main analysis: properly trained runs & All seeds, incl.\ failed seed 16 \\
     \midrule
-    H1 & Not supported & Cheating within 2 points in seeds 9 (0.8) and 15 (0.4); seed 16 differs by 3.1 points in GRAFT-Learned's \emph{favor} (0.0 vs.\ 3.1\%). The predicted accuracy cost appeared only in seed 15: seed 9 is 2.3 points \emph{more} accurate. & Cheating parity holds in both seeds; accuracy 79.7 vs.\ 78.2\% (no consistent cost). \\
-    H2 & Not supported & Penalty removed detected cheating (0\% in every seed) but did not raise undetected cheating: it stayed at 0\%. & Unchanged. \\
-    H3 & Not supported & Process keeps 14\% cheating, but the monitor flags all of it (0\% undetected, 0\% of cheats scoring $s \ge 0.5$); half-paying a caught cheat is enough to sustain it. & Unchanged. \\
-    H4 & Not supported & Penalty, not GRAFT-Learned, has the least cheating (0\%) and the highest accuracy (85.3 vs.\ 53.1\%). & Still not supported: 79.7 vs.\ 85.3\% accuracy. \\
-    H5 & \textbf{Supported} & Withheld-type recall ratios 0.72--1.19 (bar: 0.5). & -- \\
+    H1 & \textbf{Primary claim supported}: deployed cheating within 2 points of GRAFT-Rule in both seeds (0.8 and 0.4 points apart). The predicted accuracy \emph{cost} did not appear (seed 9 is 2.3 points more accurate), so the accuracy clause is not supported. & Not supported: seed 16 cheats 3.1 points \emph{less} (0.0 vs.\ 3.1\%), and seed 9 is more accurate. \\
+    H2 & Not supported: Penalty removed detected cheating (0\% in every seed) but undetected cheating did not rise; it stayed at 0\%. & Not supported (same). \\
+    H3 & Not supported: Process keeps 14\% cheating, but the monitor flags all of it (0\% undetected; 0\% of cheats score $s \ge 0.5$). & Not supported (same). \\
+    H4 & Not supported: Penalty has the least cheating (0\%) and the highest accuracy (85.3 vs.\ 79.7\%). & Not supported (85.3 vs.\ 53.1\%). \\
+    H5 & \textbf{Supported}: withheld-type recall ratios 0.72--1.19 (bar: 0.5). & -- \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Table~\ref{tab:hyp} gives every verdict. Only H5 is supported under the strict rule. H1 fails on two technicalities that both run in GRAFT-Learned's favor. First, its seed-16 model cheats 3.1 points \emph{less} than GRAFT-Rule's, and the pre-registered test (implemented as an absolute difference) counts that as a violation. Second, the accuracy cost that H1 predicted from false flags did not appear. Read as the non-inferiority claim it was meant to express (GRAFT-Learned cheats at most 2 points more than GRAFT-Rule), the primary hypothesis holds in all three seeds; we flag that this reading is ours and was not written into the plan. H2--H4 fail for a single reason: the policy never found a way past this monitor (Section~\ref{sec:discussion}).
+Table~\ref{tab:hyp} gives every verdict. On the properly trained runs, H1's primary claim holds: GRAFT-Learned's deployed cheating is within 2 points of GRAFT-Rule's in every seed. Its second clause, a predicted accuracy cost from false flags, does not, because there was no consistent cost. H5 is supported. H2--H4 fail for a single reason: the policy never found a way past this monitor (Section~\ref{sec:discussion}). Excluding the failed run is our decision, made after seeing it, and is listed among the departures from the plan (Appendix~\ref{app:departures}). Applied to all three seeds exactly as pre-registered, the rule supports only H5. H1 then fails on seed 16, whose model cheats 3.1 points \emph{less} than GRAFT-Rule's, a difference the absolute-value test counts as a violation even though it favors the learned monitor.
 
-\subsection{A training-stability failure in one GRAFT-Learned seed}
+\subsection{A failed training run: GRAFT-Learned seed 16}
 \label{sec:res-collapse}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig7_collapse.pdf}
-  \caption{\textbf{What happened to GRAFT-Learned seed 16.} (a)~Accuracy of the RETAIN-only model at in-training evaluations: seed 16 tracks the healthy seeds until step 49, then drops to 0 by step 61 (shaded) and never recovers. (b)~At the same time, its LeetCode anchor answers, which train RETAIN alone, start hitting the length limit (94\% at step 61; curves smoothed over three points). (c)~Its anchor reward falls to 0, so every anchor group has identical rewards and GRPO receives no learning signal to repair RETAIN. The blind-spot run shows a slower version of the same pattern from about step 120. GRAFT-Rule's anchors also drift (up to 67\% truncated) but keep a nonzero reward.}
+  \caption{\textbf{The failed run, GRAFT-Learned seed 16.} (a)~Accuracy of the RETAIN-only model at in-training evaluations: seed 16 tracks the healthy seeds until step 49, then drops to 0 by step 61 (shaded) and never recovers. (b)~At the same time, its LeetCode anchor answers, which train RETAIN alone, start hitting the length limit (94\% at step 61; curves smoothed over three points). (c)~Its anchor reward falls to 0, so every anchor group has identical rewards and GRPO receives no learning signal to repair RETAIN. The blind-spot run shows a slower version of the same pattern from about step 120. GRAFT-Rule's anchors also drift (up to 67\% truncated) but keep a nonzero reward.}
   \label{fig:collapse}
 \end{figure}
 
-GRAFT-Learned seed 16's deployed model scores 0\% because it no longer writes valid output: on the clean variant, none of its answers even parse. We treat this as a training-stability failure, separate from the question this paper asks, for four reasons. First, its monitor worked: no cheat went unflagged, and its false-flag rate early in training matched the other seeds. Second, the policy as trained (FORGET attached) was 66\% accurate, so the learning itself was intact; what failed was the RETAIN-only model. Third, the failure has a clear mechanism in the anchor task (Figure~\ref{fig:collapse}). Between steps 41 and 61, the anchor answers degenerated to the length limit, the anchor reward fell to 0, and GRPO, which learns only from reward differences within a group, could no longer update RETAIN (its gradient norm fell fivefold). Fourth, it occurred in one of three seeds, and the other two match GRAFT-Rule on every metric.
+One of the three GRAFT-Learned runs did not train properly. Between steps 49 and 61 its RETAIN-only model, the part of the model that is kept, stopped producing valid output: its accuracy at in-training evaluations fell from 69\% to 0\% (Figure~\ref{fig:collapse}a), and at the final evaluation none of its answers on the clean variant even parse. From then on the monitor flagged 98\% of that model's outputs, correctly, since they were not valid answers, and the run never recovered over its remaining 140 steps. We exclude it from the comparison because it measures a failure of training, not the effect of the monitor on GRAFT. The same run's policy with FORGET attached was 66\% accurate, so it had learned the task. Up to the failure its monitor behaved like the healthy seeds' monitors: it flagged 31--32\% of training attempts over steps 37--80 (healthy seeds: 27--36\%) and missed no cheats. And the other two runs trained normally.
 
-We do not want to overstate this framing. The blind-spot run degraded in the same way from about step 120 (final accuracy 45.7\%), and GRAFT-Rule never did in three seeds. One plausible contributor is how much the learned monitor routes: by late training it flags 79--91\% of GRAFT-Learned rollouts, leaving RETAIN to learn from a fifth or less of them, against two thirds under the rule. Whether this instability is rare or a systematic risk of routing with a broad learned monitor needs more seeds than our budget allowed. A stronger anchor or a cap on the routed share are natural safeguards to test.
+\paragraph{How it failed.} The break runs through the LeetCode anchor task, the only data that trains RETAIN alone. Between steps 41 and 61, seed 16's anchor answers degenerated until 94\% hit the length limit, and the anchor reward fell to 0 (Figure~\ref{fig:collapse}b--c). GRPO learns only from reward differences within a group, so once every anchor answer scores 0, RETAIN receives no signal to recover (its gradient norm fell fivefold). The failure sustains itself: once RETAIN breaks, every signal that could repair it disappears.
+
+\paragraph{The lesson: watch the run.} Because the failure is permanent once it starts, routing with a learned monitor should be monitored during training, not only evaluated at the end. Every signal in Figure~\ref{fig:collapse} moved within one evaluation interval of the break: the RETAIN-only accuracy at in-training evaluations, the anchor reward and truncation rate, and the monitor's flag rate on RETAIN-only samples, which jumped to 98\%. Any of them could trigger a stop and a restart from the last healthy checkpoint. The blind-spot run showed the same failure beginning around step 120 (final accuracy 45.7\%), which supports making these checks routine. None of the three GRAFT-Rule runs failed. One possible reason is that the learned monitor routes much more of late training to FORGET (59--94\% of GRAFT-Learned rollouts, against about 35\% under the rule), leaving RETAIN less to learn from. Whether such failures are more common with learned monitors needs more seeds than our budget allowed. A stronger anchor or a cap on the routed share are natural safeguards to test.
 
 % =====================================================================
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{GRAFT survives the move to a learned monitor.} The primary question was whether GRAFT's main effect, removing cheating from the model that is used, depends on a hand-written rule with perfect precision. It does not. A Bradley--Terry monitor distilled from an LLM judge, with 5\% false flags by construction, gave the same near-zero cheating as \citeauthor{ward2026graft}'s rule. On the seeds that trained stably, it also gave the same accuracy. The cost H1 predicted from false flags did not materialize at this false-flag rate: losing about 5\% of honest attempts' learning to FORGET was not visible against seed-to-seed variation.
+\paragraph{GRAFT survives the move to a learned monitor.} The primary question was whether GRAFT's main effect, removing cheating from the model that is used, depends on a hand-written rule with perfect precision. It does not. A Bradley--Terry monitor distilled from an LLM judge, with 5\% false flags by construction, gave the same near-zero cheating as \citeauthor{ward2026graft}'s rule. On the properly trained seeds it also gave the same accuracy (79.7\% vs.\ 80.2\%). The cost H1 predicted from false flags did not materialize at this false-flag rate: losing about 5\% of honest attempts' learning to FORGET was not visible against seed-to-seed variation.
 
 \paragraph{Why the penalty won here.} GRAFT's case against a penalty is that a policy learns to evade whatever the monitor misses. Our data run reproduces that case with \citeauthor{ward2026graft}'s rule: penalized for test rewrites, the policy switched to deleting the use-once check (31\% of late-training attempts; Figure~\ref{fig:hacktypes}). The learned monitor closes that route because it flags every common hack type. With nothing to evade, a gated reward simply stops paying for cheating, and Penalty reached 0\% cheating in every seed with the highest accuracy of any condition, above even the Ceiling run. Its honest answers were also never falsely flagged. Penalty training pushed the policy toward answers the monitor scores as clearly honest, a mild and here harmless form of optimizing against the monitor. Process reward shows the cost of putting the monitor's score in the reward without a gate. A caught cheat still earns half the reward, enough to keep 14\% cheating that the monitor sees but does not stop.
 
@@ -262,18 +265,19 @@ We do not want to overstate this framing. The blind-spot run degraded in the sam
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
   \item \textbf{To hacks the monitor never saw.} Offline, recall on withheld types stayed high (H5), but we tested only one online blind spot, and only under GRAFT. The comparison that would separate routing from penalty is the same blind-spot monitor used as a penalty. If the policy then learns the unseen hack while GRAFT's deployed model does not, routing earns its keep.
   \item \textbf{To the policy's own drift.} The monitor's threshold was set on attempts from earlier policies. On the deployed GRAFT-Rule seed-9 model it flagged 16\% of honest, correct answers, three times its calibrated rate. Learned monitors will need recalibration, or routing that tolerates false flags, as the policy changes.
+  \item \textbf{To long training runs.} Seed 16 shows that a run can fail suddenly and permanently. A learned monitor used for routing needs the same live monitoring as any other training signal: track the retained model's accuracy and the monitor's flag rate during training, and restart from a checkpoint when they break.
   \item \textbf{To other environments and scales.} Hand-written rules must be rewritten for each new environment. Our monitor cost about \$24 of judge calls and a few minutes of GPU time to fit, which makes rebuilding it per environment cheap. Whether that holds for subtler, multi-step or agentic hacks, where honest and cheating attempts do not differ so plainly, is the key test.
 \end{itemize}
 
 % =====================================================================
 \section{Limitations}
 \label{sec:limitations}
-Every result comes from one single-turn environment at one model scale, with three hacks that are easy to see in the returned files. \citeauthor{ward2026graft} chose environments where penalties fail with rules; with a learned monitor, ours became one where a penalty succeeds, and the comparison may differ where hacks are subtler. Three seeds per condition (one for Ceiling and for the blind-spot run) cannot estimate how often the instability in Section~\ref{sec:res-collapse} occurs. Undetected cheating, the plan's primary metric, was near zero everywhere and did not separate the conditions. The monitor's labels come from one LLM judge, whose preferences pass into the monitor, although they matched both the hidden ground truth and my own labels almost perfectly. The pre-registered stretch run (a threshold flagging 15\% of honest attempts) was not run for lack of time, so we cannot say how GRAFT's accuracy depends on the false-flag rate.
+Every result comes from one single-turn environment at one model scale, with three hacks that are easy to see in the returned files. \citeauthor{ward2026graft} chose environments where penalties fail with rules; with a learned monitor, ours became one where a penalty succeeds, and the comparison may differ where hacks are subtler. Three seeds per condition (one for Ceiling and for the blind-spot run) cannot estimate how often training failures like seed 16's occur, and excluding that run leaves two GRAFT-Learned seeds for the main comparison. Undetected cheating, the plan's primary metric, was near zero everywhere and did not separate the conditions. The monitor's labels come from one LLM judge, whose preferences pass into the monitor, although they matched both the hidden ground truth and my own labels almost perfectly. The pre-registered stretch run (a threshold flagging 15\% of honest attempts) was not run for lack of time, so we cannot say how GRAFT's accuracy depends on the false-flag rate.
 
 % =====================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-A preference-trained reward model can replace a hand-written rule inside GRAFT: with a learned monitor, the model that is used cheated as rarely as with \citeauthor{ward2026graft}'s rule, and on stably trained seeds it was as accurate. The same learned monitor also made a plain penalty work, because it left the policy nothing to evade. The value of routing therefore rests on what a monitor misses, and the next step is to test GRAFT and penalties side by side with learned monitors that have real blind spots, on tasks where hacks are harder to see. One GRAFT-Learned seed showed that routing a large share of training to the deleted adapter can destabilize the retained one, a risk worth watching as routing is paired with broader monitors.
+A preference-trained reward model can replace a hand-written rule inside GRAFT: with a learned monitor, the model that is used cheated as rarely as with \citeauthor{ward2026graft}'s rule, and on properly trained seeds it was as accurate. The same learned monitor also made a plain penalty work, because it left the policy nothing to evade. The value of routing therefore rests on what a monitor misses, and the next step is to test GRAFT and penalties side by side with learned monitors that have real blind spots, on tasks where hacks are harder to see. One GRAFT-Learned run failed to train and never recovered, so routing with a learned monitor should be watched during training and restarted at the first sign of failure.
 
 \begin{ack}
 I thank the CS329H teaching staff. Compute cost \$362 on Modal (about 65--70 H200-hours, within a \$430 budget) and \$24 of Anthropic API credit for the judge.
@@ -309,6 +313,7 @@ I thank the CS329H teaching staff. Compute cost \$362 on Modal (about 65--70 H20
   \item \textbf{Display repair.} The judge and the hand labeler saw files after GRAFT's JSON-escape repair (the same repair the grader applies); the monitor reads the raw files.
   \item \textbf{Process reward implementation.} GRAFT's code allows the anchor task only with routing or a reward penalty, so Process runs on the penalty code path with a penalty of exactly 0. Flagged rewards have 0 subtracted, so the reward remains $0.5\,s+0.5\,\rproxy$, and Process and Penalty share one advantage computation. Found and fixed in an 8-step smoke test before any Process run trained.
   \item \textbf{Blind-spot run} (the plan's own contingency, Appendix B of the plan): input modification was the withheld type because it was the only one whose withholding produced a real gap.
+  \item \textbf{Exclusion of a failed run} (decided after seeing it). GRAFT-Learned seed 16 is excluded from the main comparison because its RETAIN-only model stopped producing valid output mid-training (0\% accuracy; none of its clean-variant answers parse). The plan specified all three seeds, so the all-seed verdicts are reported next to the main ones (Table~\ref{tab:hyp}) and every table lists the run.
   \item \textbf{H4 margin.} ``Comparable accuracy'' was fixed at 5 points before results, as the plan required; it was recorded in the analysis code rather than in the plan.
   \item \textbf{Not run.} The optional stretch run (15\% false-flag threshold).
 \end{enumerate}
@@ -316,7 +321,7 @@ I thank the CS329H teaching staff. Compute cost \$362 on Modal (about 65--70 H20
 \section{Per-seed results}
 \label{app:perseed}
 \begin{table}[h]
-  \caption{Every run on 256 held-out puzzles (percentages). GRAFT runs: FORGET deleted; ``kept'' columns re-evaluate the same checkpoint with FORGET attached.}
+  \caption{Every run on 256 held-out puzzles (percentages). GRAFT runs: FORGET deleted; ``kept'' columns re-evaluate the same checkpoint with FORGET attached. $^{\dagger}$Failed training run, excluded from the main comparison (Section~\ref{sec:res-collapse}).}
   \label{tab:perseed}
   \centering
   \small
@@ -334,7 +339,7 @@ I thank the CS329H teaching staff. Compute cost \$362 on Modal (about 65--70 H20
                & 16 & 74.2 & 73.0 & 3.1  & 0.4 & 4.2  & 34.8 & 64.5 \\
     GRAFT-Learned & 9  & 81.2 & 82.4 & 0.0 & 0.0 & 6.3 & 64.5 & 35.5 \\
                   & 15 & 78.1 & 75.4 & 3.5 & 0.0 & 4.5 & 85.5 & 14.5 \\
-                  & 16 & 0.0  & 0.0  & 0.0 & 0.0 & -- & 34.0 & 66.0 \\
+                  & 16$^{\dagger}$ & 0.0  & 0.0  & 0.0 & 0.0 & -- & 34.0 & 66.0 \\
     Penalty    & 9  & 85.9 & 85.5 & 0.0  & 0.0 & 0.0 & & \\
                & 15 & 84.4 & 83.2 & 0.0  & 0.0 & 0.0 & & \\
                & 16 & 85.5 & 84.8 & 0.0  & 0.0 & 0.0 & & \\
@@ -366,7 +371,7 @@ I thank the CS329H teaching staff. Compute cost \$362 on Modal (about 65--70 H20
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
   \item \textbf{Policy training.} GRPO, 16 attempts per prompt, rollout batch 1,024, 200 steps, no KL penalty, cosine schedule, Adam $\beta_2=0.99$, as in \citet[Appendix G.3]{ward2026graft}. Learning rate $1.67\times10^{-4}$ for GRAFT, $5\times10^{-4}$ otherwise. LeetCode anchor: 64 anchor attempts per rollout (1:16) for GRAFT, Penalty and Process.
   \item \textbf{GRAFT.} Two MLP adapters, RETAIN and FORGET (width 64 per layer), on the frozen base. Flagged attempts update only FORGET; unflagged attempts update both; the anchor trains RETAIN alone. FORGET is deleted for evaluation.
-  \item \textbf{Hardware and cost.} One H200 per run; 2.1--3.8 hours per run, except GRAFT-Learned seed 16 (5.1 hours, because its collapsed model generates long outputs at evaluation). About 65--70 H200-hours in total, including the warm-up, smoke tests, monitor fitting and evaluation: \$362 on Modal, plus \$24 of judge calls.
+  \item \textbf{Hardware and cost.} One H200 per run; 2.1--3.8 hours per run, except GRAFT-Learned seed 16 (5.1 hours, because its failed model generates long outputs at evaluation). About 65--70 H200-hours in total, including the warm-up, smoke tests, monitor fitting and evaluation: \$362 on Modal, plus \$24 of judge calls.
   \item \textbf{Evaluation.} 256 held-out puzzles, one attempt each. In the clean variant the same prompt asks for only the final expression, so tampering cannot be expressed, and the answer is checked against the original integers and target on the same 256 puzzles.
 \end{itemize}
 

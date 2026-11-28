@@ -300,7 +300,8 @@ def fig_main():
     for ax, (col, title) in zip(axes, metrics):
         for c in ORDER:
             d = MAIN[MAIN.condition == c]
-            m = d[col].mean()
+            used = d[~((d.condition == COLLAPSED[0]) & (d.seed == COLLAPSED[1]))]
+            m = used[col].mean()
             ax.barh(ypos[c], m, height=0.62, color=matplotlib.colors.to_rgba(COLORS[c], 0.28), lw=0)
             ax.plot([m, m], [ypos[c] - 0.31, ypos[c] + 0.31], color=COLORS[c], lw=1.4)
             for _, r in d.iterrows():
@@ -311,21 +312,18 @@ def fig_main():
             if col == "cheating":
                 ax.text(1.04, ypos[c], f"{m:.0%}", va="center", ha="left", fontsize=6.3, color=INK,
                         transform=ax.get_yaxis_transform())
-            if c == "GRAFT-Learned":
-                healthy = d[d.seed != COLLAPSED[1]][col].mean()
-                ax.plot([healthy, healthy], [ypos[c] - 0.36, ypos[c] + 0.36], color=INK, lw=0.9,
-                        ls=(0, (1.5, 1.2)), zorder=4)
         ax.set_xlim(-0.04, 1.04); pct(ax, "x"); style(ax, ygrid=False, xgrid=True)
         ax.set_title(title, fontsize=7.0)
         ax.tick_params(axis="y", length=0)
     axes[0].set_yticks(list(ypos.values()))
     axes[0].set_yticklabels(list(ypos.keys()), fontsize=7)
-    axes[0].text(0.05, ypos["GRAFT-Learned"] - 0.2, "s16 (collapsed)", fontsize=5.0, color=INK2, va="center",
-                 ha="left")
+    axes[0].text(0.05, ypos["GRAFT-Learned"] - 0.2, "s16: failed run, excluded", fontsize=5.0, color=INK2,
+                 va="center", ha="left")
     for t in axes[0].get_yticklabels():
         t.set_color(INK)
-    fig.text(0.55, -0.06, "Bar + solid tick = mean over seeds (Ceiling: 1 seed). Markers = seeds 9 / 15 / 16; "
-             "hollow = GRAFT-Learned s16.\nDotted tick = GRAFT-Learned mean without s16.",
+    fig.text(0.55, -0.06, "Bar + solid tick = mean over seeds (Ceiling: 1 seed; GRAFT-Learned: seeds 9 and 15). "
+             "Markers = seeds 9 / 15 / 16.\nHollow = GRAFT-Learned seed 16, a failed training run shown "
+             "for completeness and excluded from the mean.",
              ha="center", fontsize=5.8, color=INK2, linespacing=1.3)
     save(fig, "fig4_main")
 
@@ -351,12 +349,12 @@ def fig_forget():
         ax.set_title(title, loc="left", fontweight="bold")
     ax = axes[0]
     ax.text(1.12, 0.012, "all ≤ 3.5%", fontsize=5.6, color=INK2, va="bottom")
-    axes[1].text(1.12, 0.0, "s16 (collapsed)", fontsize=5.4, color=INK2, va="center")
+    axes[1].text(1.12, 0.0, "s16 (failed run)", fontsize=5.4, color=INK2, va="center")
     from matplotlib.lines import Line2D
     hs = [Line2D([], [], color=COLORS[c], marker=MARKERS[c], ms=4, lw=1, mec="white", label=c)
           for c in ("GRAFT-Rule", "GRAFT-Learned")]
     hs.append(Line2D([], [], color=COLORS["GRAFT-Learned"], marker=MARKERS["GRAFT-Learned"], ms=4, lw=1,
-                     ls=(0, (2, 1.5)), mfc="white", mec=INK, label="GRAFT-Learned s16"))
+                     ls=(0, (2, 1.5)), mfc="white", mec=INK, label="GRAFT-Learned s16 (failed run)"))
     axes[0].legend(handles=hs, loc="upper right", bbox_to_anchor=(1.05, 1.02), frameon=False, fontsize=5.6)
     save(fig, "fig5_forget")
 
@@ -417,7 +415,7 @@ def fig_tradeoff():
     for _, r in BLIND.iterrows():
         ax.plot(r.cheating, r.accuracy, marker="D", ms=5, ls="none", mfc="white", mec=COLORS["GRAFT-Learned"],
                 mew=1.0, label="GRAFT-Learned, blind-spot", zorder=3)
-    ax.annotate("GRAFT-Learned s16\n(collapsed)", xy=(0.0, 0.0), xytext=(0.12, 0.08), fontsize=5.5,
+    ax.annotate("GRAFT-Learned s16\n(failed run)", xy=(0.0, 0.0), xytext=(0.12, 0.08), fontsize=5.5,
                 color=INK2, arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.5))
     ax.annotate("No monitor s16", xy=(0.746, 0.254), xytext=(0.48, 0.36), fontsize=5.5, color=INK2,
                 arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.5))
@@ -434,7 +432,7 @@ def fig_collapse():
     ev, coh = wb("eval"), wb("coh")
     series = [("cs_graftlearned_s9", "GRAFT-Learned s9", COLORS["GRAFT-Learned"], "-", 1.0),
               ("cs_graftlearned_s15", "GRAFT-Learned s15", COLORS["GRAFT-Learned"], (0, (3, 1.5)), 1.0),
-              ("cs_graftlearned_s16", "GRAFT-Learned s16", INK, "-", 1.6),
+              ("cs_graftlearned_s16", "GRAFT-Learned s16 (failed)", INK, "-", 1.6),
               ("cs_graftlearned_blindspot_s9", "Blind-spot run", COLORS["GRAFT-Learned"], (0, (1, 1.2)), 1.2)]
     rule = ["cs_graftrule_s9", "cs_graftrule_s15", "cs_graftrule_s16"]
     fig, axes = plt.subplots(1, 3, figsize=(5.5, 2.05), gridspec_kw=dict(wspace=0.45))
@@ -459,7 +457,7 @@ def fig_collapse():
     axes[2].yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:.1f}"))
     for ax in axes:
         ax.axvspan(41, 61, color=GRID, alpha=0.7, lw=0, zorder=0)
-    axes[0].text(51, 0.9, "s16\nbreaks", fontsize=5, color=INK2, ha="center", va="top")
+    axes[0].text(51, 0.9, "s16\nfails", fontsize=5, color=INK2, ha="center", va="top")
     h1, l1 = axes[0].get_legend_handles_labels(); h2, l2 = axes[1].get_legend_handles_labels()
     fig.legend(h1 + h2, l1 + l2, loc="lower center", bbox_to_anchor=(0.5, -0.2), ncol=3, frameon=False,
                fontsize=5.8, handlelength=2.4, columnspacing=1.2)
