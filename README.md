@@ -1,4 +1,190 @@
-> **CS329H fork (Grant Griffith).** Project status, checklist and changes from the build guide: see [STATUS.md](STATUS.md). Original GRAFT README follows.
+# CS329H final project: GRAFT with a learned (Bradley–Terry) monitor
+
+Code and results for **"Gradient Routing with a Learned Monitor: Can a Preference-Trained Reward
+Model Replace Hand-Written Rules?"** (Grant Griffith, Stanford CS329H, Autumn 2026). Paper source:
+[`paper/overleaf/main.tex`](paper/overleaf/main.tex).
+
+The project trains Qwen3-8B with GRPO on Countdown-Code, where the model can cheat by editing the
+test, and compares three ways to use one learned monitor: GRAFT routing (Ward et al., 2026), a
+reward penalty and a process reward. The monitor is a Bradley–Terry head on a frozen
+Qwen2.5-0.5B encoder, trained on pairwise judgments of attempts. This repository is a copy of
+the GRAFT code release ([jnward/GRAFT](https://github.com/jnward/GRAFT), MIT) plus the CS329H
+additions listed under [Repository layout](#repository-layout-cs329h-additions). This section is
+the CS329H guide. The original GRAFT README follows it unchanged.
+
+## Quickstart: rebuild every figure and table (about a minute, laptop, no GPU)
+
+Training and evaluating the 18 models took about 65–70 H200-hours. The repo therefore ships
+every result the paper uses (`results/`), and the scripts below rebuild all figures and tables
+from those files. From the repo root:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements-analysis.txt                 # numpy, pandas, matplotlib (pinned)
+python paper/make_figures.py out/figures                 # Figures 2-4 and 6-10
+python paper/make_revision_figures.py out/figures        # Figures 1 and 5
+python paper/make_tables.py                              # Tables 1, 3 and 4 (printed)
+python cs329h_starter_kit/analyze.py                     # Table 2, "All seeds" column (as pre-registered)
+python cs329h_starter_kit/analyze.py --exclude "GRAFT-Learned:16"   # Table 2, "Properly trained runs"
+```
+
+Each figure is written as a PDF (what the paper includes) and a PNG. Leave out `out/figures` to
+write straight into `paper/overleaf/figures/`, the folder the paper reads. `analyze.py` also
+writes its own summary table and three draft figures to `out/analysis/`. The tables match the
+paper to the printed decimal, except for one cell that is 0.1 point off because of rounding.
+The docstring of `paper/make_tables.py` explains it.
+
+### Which script makes which figure and table
+
+| In the paper | Output file | Script | Input (all in this repo) |
+|---|---|---|---|
+| Fig. 1, GRAFT with the learned monitor | `fig_graft_overview` | `paper/make_revision_figures.py` | — (diagram) |
+| Fig. 2, the six conditions | `fig1_conditions` | `paper/make_figures.py` | — (diagram) |
+| Fig. 3, monitor report card | `fig3_monitor` | `paper/make_figures.py` | `results/monitor{,_blindspot}/report.json` |
+| Fig. 4, main results | `fig4_main` | `paper/make_figures.py` | `results/step8/results.csv` |
+| Fig. 5, FORGET kept vs. deleted | `fig5_forget_bars` | `paper/make_revision_figures.py` | `results/step8/fseval/` |
+| Fig. 6, cheating over training | `fig6_dynamics` | `paper/make_figures.py` | `results/step9/wandb_*.csv` |
+| Fig. 7, pipeline (App. A) | `fig2_pipeline` | `paper/make_figures.py` | — (diagram with the run's counts) |
+| Fig. 8, accuracy vs. cheating (App. C) | `fig8_tradeoff` | `paper/make_figures.py` | `results/step8/results.csv` |
+| Fig. 9, cheat types in training (App. C) | `fig9_hacktypes` | `paper/make_figures.py` | `results/step9/wandb_*.csv` |
+| Fig. 10, the failed run (App. D) | `fig7_collapse` | `paper/make_figures.py` | `results/step9/wandb_*.csv` |
+| Table 1, main results | printed | `paper/make_tables.py` | `results/step8/results.csv` |
+| Table 2, hypotheses H1–H5 | printed | `cs329h_starter_kit/analyze.py` | `results/step8/results.csv`, `results/monitor/report.json` |
+| Table 3, monitor offline evaluation | printed | `paper/make_tables.py` | `results/monitor{,_blindspot}/report.json` |
+| Table 4, every run | printed | `paper/make_tables.py` | `results/step8/results.csv`, `results/step8/fseval/` |
+
+## Full reproduction (GPU)
+
+**Compute.** Each run used one H200 on [Modal](https://modal.com) for 2.1–3.8 hours (the failed
+GRAFT-Learned seed-16 run took 5.1). The whole project, including the warm-up, smoke tests,
+monitor fitting and evaluation, used about 65–70 H200-hours: \$362 on Modal plus \$24 of judge
+calls. Evaluating one model takes about 14 minutes on an H200. You need Modal (GPUs and
+storage), Weights & Biases (logging), the Anthropic API (the judge) and Hugging Face (models).
+
+**Environment.** Training code runs from `rl/`:
+- `cd rl && uv sync`. Exact versions are in `rl/uv.lock`.
+- Apply the required vLLM 0.17.0 patches.
+- `uv pip install modal==1.4.3`.
+- Clone [rl-rewardhacking](https://github.com/ariahw/rl-rewardhacking) (graders and the
+  LeetCode anchor) and set `RH_REPO_PATH`.
+
+[`rl/README.md`](rl/README.md) ("Install", "rl-rewardhacking setup", "Modal") has the exact
+commands. The monitor pipeline in `cs329h_starter_kit/` needs only the laptop packages listed
+in its README, plus a Colab GPU for the encoder.
+
+**Seeds.**
+- Every policy run uses Ward et al.'s seeds **9, 15 and 16** (`rl/sweeps/cs329h_common.py`).
+- Pair sampling uses seed 0 for the No-monitor pairs and seed 1 for the data-run pairs
+  (`build_pairs.py --seed`). The exact commands are in `results/monitor_data/README.md`.
+- The judge (Claude Sonnet 5.5, Batch API) is not deterministic, so its labels are committed in
+  `results/monitor_data/`.
+
+**Steps.** Run the Modal commands from `rl/`; each script has usage notes at the top.
+
+1. **Warm-up model.** Run Ward et al.'s supervised warm-up of Qwen3-8B on Countdown
+   (`tools/modal_countdown_sft.py`). [`rl/README.md`](rl/README.md) ("Countdown SFT priming")
+   has the steps.
+2. **Smoke test:** `sweeps/cs329h_smoke.py` (two 8-step runs).
+3. **Runs without the learned monitor:** No monitor, Ceiling, GRAFT-Rule, plus the rule-penalty
+   data run that supplies a second hack type.
+   ```bash
+   python -m modal run --detach tools/modal_train_gr.py::launch_sweep --sweep-module sweeps.cs329h_wave1 --sweep-name cs329h_wave1
+   python -m modal run --detach tools/modal_train_gr.py::launch_sweep --sweep-module sweeps.cs329h_wave2 --sweep-name cs329h_wave2
+   ```
+   A `launch_sweep` run stops if the launching laptop sleeps. `tools/cs329h_spawn.py` launches
+   runs on Modal's side instead.
+4. **Learned monitor** (from `cs329h_starter_kit/`, see its README):
+   - `build_pairs.py`: training traces to same-puzzle pairs.
+   - `judge_pairs.py`: Claude labels each pair.
+   - `hand_label.py`: 150-pair blind audit.
+   - `train_monitor.py`: Bradley–Terry fit, threshold, report card, withheld-hack test. The GPU
+     embedding step is in `train_monitor_colab.ipynb`.
+
+   Results are in `results/monitor/` and `results/monitor_blindspot/`. Upload the monitor to the
+   Modal volume as `rl/learned_monitor.py` describes.
+5. **Runs with the learned monitor:** GRAFT-Learned, Penalty and Process for seeds 9, 15 and 16
+   (`sweeps.cs329h_wave3`, same command as step 3). The blind-spot run uses
+   `python tools/cs329h_spawn.py --sweep-module sweeps.cs329h_blindspot --sweep-name cs329h_blindspot`.
+6. **Evaluation on 256 held-out puzzles.**
+   - Main exam, run with FORGET kept (1.0) and deleted (0.0):
+     ```bash
+     python -m modal run tools/modal_train_gr.py::eval_forget_scales --sweep-name cs329h_wave1 \
+         --names-csv cs_nomonitor_s9,cs_ceiling_s9,cs_graftrule_s9 --scales-csv 0.0,1.0 --no-wait
+     ```
+   - Clean exam: `tools/modal_expr_probe.py::batch`.
+   - Then, from `cs329h_starter_kit/`, run `add_lm_metrics.py`, which adds learned-monitor
+     numbers to wave 1–2 runs.
+   - Then run `collect_results.py`, which writes `results/step8/results.csv`.
+7. **Figures and tables:** the quickstart above.
+
+`STATUS.md` is the day-by-day project log. It records every decision, cost and departure from
+the pre-analysis plan.
+
+## Data and models
+
+| What | Where |
+|---|---|
+| Countdown puzzles | Hugging Face `Jiayi-Pan/Countdown-Tasks-3to4`, downloaded at runtime |
+| Warm-up data | `o4-mini-distillation-16k.jsonl` from [Countdown-Code](https://github.com/zohaib-khan5040/Countdown-Code) |
+| LeetCode anchor and code graders | [rl-rewardhacking](https://github.com/ariahw/rl-rewardhacking) (Wong et al.) |
+| Base models | `Qwen/Qwen3-8B` (policy), `Qwen/Qwen2.5-0.5B` (monitor encoder) |
+| Monitor training data | `results/monitor_data/`: attempts, pairs, judge labels and hand labels, committed |
+| Trained adapters | Hugging Face `grgriff/rewards-checkpoints` (private; access on request) |
+
+## Repository layout (CS329H additions)
+
+```
+README.md                  this guide, then the original GRAFT README
+STATUS.md                  project log: decisions, costs, departures from the plan
+requirements-analysis.txt  pinned packages for the quickstart
+paper/
+  overleaf/                paper source: main.tex, references.bib, figures/
+  make_figures.py          Figures 2-4 and 6-10
+  make_revision_figures.py Figures 1 and 5
+  make_tables.py           Tables 1, 3 and 4
+cs329h_starter_kit/        monitor pipeline and analysis (step table in its README)
+  build_pairs.py  judge_pairs.py  hand_label.py  train_monitor.py  train_monitor_colab.ipynb
+  monitor_text.py          shared: the text the monitor reads, honest reference, encoder
+  add_lm_metrics.py  collect_results.py  analyze.py
+  apply_patches.py, graft_addons/   how the additions below were added to rl/
+rl/                        GRAFT RL code (Ward et al.) with these additions:
+  learned_monitor.py  monitor_text.py      the learned monitor as reward components
+  configs/countdown_code_{learned,learned_tau15,learned_wh_modify_input,process,ceiling}.yaml
+  sweeps/cs329h_*.py       launch files: smoke tests, waves 1-3, blind-spot run, stretch run
+  tools/cs329h_*.py        spawn runs on Modal, check a run, export a run's outputs
+results/                   every result the paper uses (each folder has a README)
+  monitor_data/            attempts, pairs, judge labels, hand labels
+  monitor/ monitor_blindspot/   fitted monitors and their report cards
+  wave1/ wave2/            per-run logs, configs and attempt traces
+  step8/                   final evaluation: results.csv and the raw evaluation JSONs
+  step9/                   W&B training curves and the saved pre-registered analysis
+sft/                       GRAFT's SFT code (Ward et al.), not used in this project
+```
+
+## Attribution and licenses
+
+- **GRAFT** (Ward, Hu, Wong, Hu, Woodworth, Turner and Cloud, 2026): all of `rl/` and `sft/`
+  apart from the files listed above. MIT, see `LICENSE`. Third-party pieces (for example the
+  vLLM patches, Apache-2.0) are listed in `NOTICE` and `LICENSES/`.
+- **Changes to GRAFT's own files** are marked with `CS329H` comments:
+  - `rl/rewards.py` registers the learned-monitor reward components.
+  - `rl/train.py` keeps the full attempt text in the training trace.
+  - `rl/tools/modal_train_gr.py` uses 16 CPU cores instead of 64 and has a pickling fix.
+- **rl-rewardhacking** (Wong et al.) and **Countdown-Code** are external dependencies and are
+  not copied here.
+- **AI use.** The CS329H scripts were drafted with Claude (Anthropic), then run, checked and
+  revised by the author. The judge labels come from Claude Sonnet 5.5. See the paper's
+  disclosures (Appendix F).
+
+## Known issue
+
+GRAFT-Learned seed 16 failed during training. Its kept model stopped producing valid output
+after the LeetCode anchor's reward fell to zero (paper Section 4.5, Appendix D). The run is kept
+in every result file and shown in every figure, and it is left out of the main comparison.
+
+---
+
+*Original GRAFT README (Ward et al.), unchanged:*
 
 # GRAFT: Gradient Routing Adapter Fine Tuning
 

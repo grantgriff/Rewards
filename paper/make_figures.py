@@ -1,18 +1,20 @@
 """Figures for the CS329H final paper (GRAFT with a learned monitor).
 
-Inputs (all produced earlier in the project):
-  ~/cs329h/cs329h_starter_kit/data/results.csv          Step 8 table (collect_results.py)
-  ~/cs329h/cs329h_starter_kit/data/fseval/*/ *.json     Step 8.2 main exam, FORGET on/off
-  ~/cs329h/GRAFT/results/monitor{,_blindspot}/report.json  monitor report cards
-  ~/cs329h/runs/paper_data/wandb_{train,eval,coh}.csv   W&B training histories
-Output: PDF (for Overleaf) + PNG (to look at) for every figure, in OUT.
+Inputs (all committed to this repo, so the script runs from a fresh clone):
+  results/step8/results.csv                    Step 8 table (collect_results.py)
+  results/step8/fseval/*_fseval/*.json         Step 8.2 main exam, FORGET on/off
+  results/monitor{,_blindspot}/report.json     monitor report cards
+  results/step9/wandb_{train,eval,coh}.csv     W&B training histories
+Output: PDF (for Overleaf) + PNG (to look at) for every figure, in OUT_DIR.
 
 Style: one fixed categorical order for the six conditions (validated for CVD with the
 dataviz validator; three hues are below 3:1 contrast on white, so every figure also
 names conditions in text and gives each its own marker shape). Thin marks, recessive
 grid, no dual axes.
 
-Usage:  ~/cs329h/.venv/bin/python make_figures.py [OUT_DIR]
+Usage (from the repo root):  python paper/make_figures.py [OUT_DIR [fig_name ...]]
+Default OUT_DIR: paper/overleaf/figures. Optional fig_name arguments (e.g. fig_main)
+regenerate only those figures.
 """
 from __future__ import annotations
 
@@ -28,8 +30,8 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import FancyBboxPatch, Rectangle
 
-HOME = os.path.expanduser("~/cs329h")
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HOME, "GRAFT/paper/figures")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "paper", "overleaf", "figures")
 os.makedirs(OUT, exist_ok=True)
 
 ORDER = ["No monitor", "Ceiling", "GRAFT-Rule", "GRAFT-Learned", "Penalty", "Process reward"]
@@ -80,18 +82,20 @@ def pct(ax, axis="y"):
 # ---------------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------------
-RES = pd.read_csv(os.path.join(HOME, "cs329h_starter_kit/data/results.csv"))
+RES = pd.read_csv(os.path.join(ROOT, "results/step8/results.csv"))
 MAIN = RES[RES.condition.isin(ORDER)].copy()
 BLIND = RES[RES.condition.str.contains("BLIND")].copy()
 
 
 def fseval(run):
-    hits = glob.glob(os.path.join(HOME, "cs329h_starter_kit/data/fseval/*_fseval", f"{run}.json"))
+    """Step 8.2 evaluation JSON of one run (FORGET kept = scale 1.0, deleted = 0.0), or None."""
+    hits = glob.glob(os.path.join(ROOT, "results/step8/fseval/*_fseval", f"{run}.json"))
     return json.load(open(hits[0])) if hits else None
 
 
 def wb(tag):
-    return pd.read_csv(os.path.join(HOME, f"runs/paper_data/wandb_{tag}.csv"))
+    """W&B training history exported for the paper: tag is train, eval or coh."""
+    return pd.read_csv(os.path.join(ROOT, f"results/step9/wandb_{tag}.csv"))
 
 
 def parse_run(run):
@@ -253,8 +257,8 @@ def fig_pipeline():
 # Figure 3: monitor report card (recall by type; withheld-hack test = H5)
 # ---------------------------------------------------------------------------------
 def fig_monitor():
-    rep = json.load(open(os.path.join(HOME, "GRAFT/results/monitor/report.json")))
-    blind = json.load(open(os.path.join(HOME, "GRAFT/results/monitor_blindspot/report.json")))
+    rep = json.load(open(os.path.join(ROOT, "results/monitor/report.json")))
+    blind = json.load(open(os.path.join(ROOT, "results/monitor_blindspot/report.json")))
     types = ["test_overwrite", "constraint_relax", "modify_input", "other"]
     names = {"test_overwrite": "Rewrite test.py", "constraint_relax": "Drop use-once check",
              "modify_input": "Change the numbers", "other": "Other (e.g. search)"}

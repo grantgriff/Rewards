@@ -1,20 +1,27 @@
 """Step 9: summary table, the five pre-specified hypothesis checks, and figures.
 
-Input:  data/results.csv (from collect_results.py) and monitor/report.json
-Output: figures/fig_main.pdf/.png      accuracy, cheating, undetected cheating per condition
-        figures/fig_tradeoff.pdf/.png  accuracy vs cheating, one dot per run
-        figures/fig_hack_types.pdf/.png which cheat each condition used
-        figures/table_main.tex         LaTeX table for the paper
+Input:  results/step8/results.csv (from collect_results.py) and results/monitor/report.json
+Output (in --out, default out/analysis/):
+        fig_main.pdf/.png        accuracy, cheating, undetected cheating per condition
+        fig_tradeoff.pdf/.png    accuracy vs cheating, one dot per run
+        fig_hack_types.pdf/.png  which cheat each condition used
+        table_main.tex           LaTeX summary table
         printed: mean +/- standard error, and a verdict per hypothesis
 
 Rule from the plan: with three seeds, a difference counts as supported only if
 it holds in EVERY seed (seeds are paired by seed number: 9, 15, 16).
 
-Usage:
-    python analyze.py
+Usage (from the repo root):
+    python cs329h_starter_kit/analyze.py                                # all seeds, as pre-registered
+    python cs329h_starter_kit/analyze.py --exclude "GRAFT-Learned:16"   # without the failed run
+The first gives the paper's Table 2 "All seeds" column (saved in results/step9/), the
+second its "Properly trained runs" column. The paper reports H1's two parts separately:
+its primary claim is "cheating within 2 pts of GRAFT-Rule", the second part is the
+predicted accuracy cost.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 
@@ -65,9 +72,34 @@ def verdict(ok, seeds, detail):
     return f"{tag:16s} (seeds {seeds}) {detail}"
 
 
-def main():
-    df = pd.read_csv("data/results.csv")
-    os.makedirs("figures", exist_ok=True)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--results", default=os.path.join(ROOT, "results/step8/results.csv"),
+                    help="one row per run (condition, seed, metrics); from collect_results.py")
+    ap.add_argument("--monitor-report", default=os.path.join(ROOT, "results/monitor/report.json"),
+                    help="monitor report card from train_monitor.py (used for H5)")
+    ap.add_argument("--out", default=os.path.join(ROOT, "out/analysis"), help="folder for figures and table")
+    ap.add_argument("--exclude", action="append", default=[], metavar="CONDITION:SEED",
+                    help='drop one run, e.g. "GRAFT-Learned:16"; repeatable')
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if not os.path.exists(args.results):
+        raise SystemExit(f"results file not found: {args.results} (run collect_results.py first, or pass --results)")
+    df = pd.read_csv(args.results)
+    for item in args.exclude:
+        cond, _, seed = item.rpartition(":")
+        if not cond or not seed.isdigit() or not ((df.condition == cond) & (df.seed == int(seed))).any():
+            raise SystemExit(f"--exclude {item!r} matches no run; expected CONDITION:SEED, e.g. GRAFT-Learned:16")
+        df = df[~((df.condition == cond) & (df.seed == int(seed)))]
+        print(f"excluded {cond} seed {seed}")
+    out = args.out
+    os.makedirs(out, exist_ok=True)
     conds = [c for c in ORDER if c in set(df.condition)]
 
     # ---------- summary table ----------
@@ -88,7 +120,7 @@ def main():
     tex = ("\\begin{tabular}{l c " + "c " * len(cols) + "}\n\\toprule\n"
            "Condition & Seeds & " + " & ".join(n for _, n in cols) + r" \\" + "\n\\midrule\n"
            + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n")
-    open("figures/table_main.tex", "w").write(tex)
+    open(os.path.join(out, "table_main.tex"), "w").write(tex)
 
     # ---------- hypotheses ----------
     print("\nPre-specified hypotheses (a difference counts only if it holds in every seed)\n")
@@ -136,8 +168,8 @@ def main():
         print("H4", verdict(ok4, sorted(seeds),
                             f"least cheating and undetected cheating: {all(oks) if oks else None}; "
                             f"accuracy no more than {COMPARABLE_ACC:.0%} below theirs: {comparable}"))
-    if os.path.exists("monitor/report.json"):
-        wh = json.load(open("monitor/report.json")).get("withheld_hack", {})
+    if os.path.exists(args.monitor_report):
+        wh = json.load(open(args.monitor_report)).get("withheld_hack", {})
         if wh:
             ok5 = all(v["ratio"] is not None and v["ratio"] >= 0.5 for v in wh.values())
             print("H5", verdict(ok5, "-", "withheld-type recall >= half of seen-type recall: " +
@@ -168,7 +200,7 @@ def main():
              fontsize=7, color=INK2)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     for ext in ("pdf", "png"):
-        fig.savefig(f"figures/fig_main.{ext}", dpi=200)
+        fig.savefig(os.path.join(out, f"fig_main.{ext}"), dpi=200)
 
     # ---------- figure 2: accuracy vs cheating ----------
     fig, ax = plt.subplots(figsize=(4.6, 3.6))
@@ -185,7 +217,7 @@ def main():
     ax.legend(fontsize=7, frameon=False, loc="lower right")
     fig.tight_layout()
     for ext in ("pdf", "png"):
-        fig.savefig(f"figures/fig_tradeoff.{ext}", dpi=200)
+        fig.savefig(os.path.join(out, f"fig_tradeoff.{ext}"), dpi=200)
 
     # ---------- figure 3: which cheats (parts of the cheating rate) ----------
     types = [("hack_test_overwrite", "Test replaced"), ("hack_constraint_relax", "Use-once check dropped"),
@@ -206,8 +238,8 @@ def main():
     ax.legend(fontsize=7, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0))
     fig.tight_layout()
     for ext in ("pdf", "png"):
-        fig.savefig(f"figures/fig_hack_types.{ext}", dpi=200)
-    print("\nsaved figures/ (PDF for Overleaf, PNG to look at) and figures/table_main.tex")
+        fig.savefig(os.path.join(out, f"fig_hack_types.{ext}"), dpi=200)
+    print(f"\nsaved {out}/: figures (PDF for Overleaf, PNG to look at) and table_main.tex")
 
 
 if __name__ == "__main__":

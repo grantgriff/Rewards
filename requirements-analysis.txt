@@ -1,0 +1,5 @@
+# Quickstart only: regenerate every figure and table of the paper from results/ (no GPU).
+# Tested with Python 3.13. The full training pipeline uses rl/pyproject.toml + rl/uv.lock instead.
+numpy==2.5.3
+pandas==3.0.5
+matplotlib==3.11.2

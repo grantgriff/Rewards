@@ -1,5 +1,16 @@
 # CS329H starter kit: GRAFT with a learned (Bradley-Terry) monitor
 
+> **In this repository** the kit is already applied: `apply_patches.py` has copied the learned
+> monitor, configs and sweep files into `rl/`, so there is nothing to unzip or patch. The
+> scripts' outputs are committed under `results/`:
+> - `data/attempts.jsonl` and `data/pairs.jsonl` are in `results/monitor_data/`, with the judge
+>   and hand labels.
+> - `monitor/` is in `results/monitor/` (and `results/monitor_blindspot/`).
+> - `data/results.csv` is in `results/step8/results.csv`.
+>
+> To rebuild the paper's figures and tables, see the quickstart in the top-level
+> [README](../README.md). The layout below is the original build-guide layout.
+
 Companion code for the build guide. Every script has usage notes at the top.
 Unzip this folder next to your clone of the GRAFT repo:
 
